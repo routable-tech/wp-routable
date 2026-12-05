@@ -34,7 +34,7 @@ jobs:
         run: |
           echo "::error::Releases run from master, not ${GITHUB_REF}"
           exit 1
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # every tag, to compare the version with the released ones
       - uses: shivammathur/setup-php@v2
@@ -45,7 +45,7 @@ jobs:
       - run: php tools/release-check.php "$VERSION" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/tags.txt"
         env:
           VERSION: ${{ inputs.version }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: ${{ runner.temp }}/notes.md
@@ -64,11 +64,11 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: ${{ runner.temp }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wp-routable-zip
           path: ${{ runner.temp }}
