@@ -32,7 +32,7 @@
     "@babel/core": "^7.29.16",
     "@types/node": "^22.20.7",
     "@woocommerce/dependency-extraction-webpack-plugin": "^3.1.0",
-    "@wordpress/babel-preset-default": "^8.55.0",
+    "@wordpress/babel-preset-default": "^8.56.0",
     "@wordpress/element": "^8.0.0",
     "@wordpress/i18n": "^6.0.0",
     "@wordpress/jest-preset-default": "^14.2.0",
@@ -40,7 +40,7 @@
     "babel-jest": "^30.5.0",
     "globals": "^17.15.0",
     "jest": "^30.5.0",
-    "jest-environment-jsdom": "^30.5.0",
+    "jest-environment-jsdom": "^30.5.2",
     "typescript": "^5.9.0"
   }
 }
