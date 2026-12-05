@@ -1,0 +1,12 @@
+parameters:
+    level: 8
+    paths:
+        - wp-routable.php
+        - uninstall.php
+        - src
+        - tests/php/Fakes
+        - tests/php/TestCase.php
+    scanFiles:
+        - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+        - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
+    treatPhpDocTypesAsCertain: false

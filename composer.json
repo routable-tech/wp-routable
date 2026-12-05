@@ -1,0 +1,65 @@
+{
+    "name": "routable/wp-routable",
+    "description": "Routable payments for WooCommerce. Composer is for development tools only: the plugin loads its own classes and its copy of the PHP SDK with its own autoloader.",
+    "type": "wordpress-plugin",
+    "homepage": "https://docs.routable.tech",
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "brain/monkey": "^2.6",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "mockery/mockery": "^1.6",
+        "php-stubs/woocommerce-stubs": "^9.0 || ^10.0",
+        "php-stubs/wordpress-stubs": "^6.5",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.5",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-cli/i18n-command": "^2.6",
+        "wp-cli/wp-cli": "^2.11",
+        "wp-coding-standards/wpcs": "^3.1"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Routable\\Woo\\": "src/",
+            "Routable\\Woo\\Tests\\": "tests/php/",
+            "Routable\\": "lib/routable-php/src/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse --no-progress --memory-limit=1G",
+        "cs": "phpcs",
+        "cs:fix": "phpcbf",
+        "check": [
+            "@cs",
+            "@stan",
+            "@test"
+        ],
+        "i18n:pot": "wp i18n make-pot . languages/wp-routable.pot --slug=wp-routable --domain=wp-routable --file-comment= --exclude=vendor,node_modules,lib,tests,assets,docs,.phpunit.cache",
+        "i18n:json": "wp i18n make-json languages --no-purge"
+    },
+    "scripts-descriptions": {
+        "test": "Run the PHPUnit suite (WordPress and WooCommerce mocked).",
+        "stan": "Run PHPStan with the WordPress and WooCommerce stubs.",
+        "cs": "Check WordPress Coding Standards without changing files.",
+        "cs:fix": "Fix what phpcbf can fix.",
+        "check": "Coding standards, static analysis and tests, in that order.",
+        "i18n:pot": "Rebuild languages/wp-routable.pot from the PHP, templates and built JS (run npm run build first).",
+        "i18n:json": "Make the script translation JSON files from languages/*.po."
+    }
+}

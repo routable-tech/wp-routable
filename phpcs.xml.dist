@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<ruleset name="wp-routable">
+    <description>WordPress Coding Standards for the Routable WooCommerce plugin.</description>
+
+    <file>wp-routable.php</file>
+    <file>uninstall.php</file>
+    <file>src</file>
+    <file>templates</file>
+    <file>tests/php</file>
+
+    <exclude-pattern>vendor/*</exclude-pattern>
+    <exclude-pattern>lib/*</exclude-pattern>
+    <exclude-pattern>node_modules/*</exclude-pattern>
+    <exclude-pattern>build/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+    <arg name="parallel" value="8"/>
+
+    <config name="testVersion" value="8.2-"/>
+    <config name="minimum_wp_version" value="6.5"/>
+
+    <rule ref="WordPress-Extra"/>
+    <rule ref="WordPress-Docs">
+        <exclude-pattern>tests/php/*</exclude-pattern>
+    </rule>
+    <rule ref="PHPCompatibilityWP"/>
+
+    <!-- Classes are PSR-4 (src/Gateway/Gateway.php), not class-gateway.php. -->
+    <rule ref="WordPress.Files.FileName">
+        <exclude-pattern>src/*</exclude-pattern>
+        <exclude-pattern>tests/php/*</exclude-pattern>
+    </rule>
+
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="wp-routable"/>
+            </property>
+        </properties>
+    </rule>
+
+    <!-- WooCommerce's own capability for shop settings. -->
+    <rule ref="WordPress.WP.Capabilities">
+        <properties>
+            <property name="custom_capabilities" type="array">
+                <element value="manage_woocommerce"/>
+            </property>
+        </properties>
+    </rule>
+
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <properties>
+            <property name="prefixes" type="array">
+                <element value="routable"/>
+                <element value="Routable\Woo"/>
+            </property>
+        </properties>
+    </rule>
+
+    <!-- Tests use PHPUnit's camelCase method names and fixtures. -->
+    <rule ref="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid">
+        <exclude-pattern>tests/php/*</exclude-pattern>
+    </rule>
+    <rule ref="WordPress.Security">
+        <exclude-pattern>tests/php/*</exclude-pattern>
+    </rule>
+    <!-- Tests fire WordPress's and WooCommerce's own hooks and define ABSPATH. -->
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <exclude-pattern>tests/php/*</exclude-pattern>
+    </rule>
+    <!-- Unit tests run without WordPress: plain PHP file and JSON functions. -->
+    <rule ref="WordPress.WP.AlternativeFunctions">
+        <exclude-pattern>tests/php/*</exclude-pattern>
+    </rule>
+    <!-- The stubs copy WordPress's and WooCommerce's own signatures, unused parameters and $echo included. -->
+    <rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+        <exclude-pattern>tests/php/Stubs/*</exclude-pattern>
+    </rule>
+    <rule ref="Universal.NamingConventions.NoReservedKeywordParameterNames">
+        <exclude-pattern>tests/php/Stubs/*</exclude-pattern>
+    </rule>
+
+    <!-- The PHP SDK's public properties are camelCase ($client->webhookEndpoints, $payment->nextAction). Our own
+         variables and properties are still checked by the other ValidVariableName codes. -->
+    <rule ref="WordPress.NamingConventions.ValidVariableName">
+        <exclude name="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase"/>
+    </rule>
+</ruleset>

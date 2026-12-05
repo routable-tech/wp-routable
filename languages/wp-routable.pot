@@ -1,0 +1,862 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Routable 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-routable\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-06T18:55:32+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: wp-routable\n"
+
+#. Plugin Name of the plugin
+#. Author of the plugin
+#: wp-routable.php:3
+#: wp-routable.php:10
+#: src/Gateway/Gateway.php:37
+msgid "Routable"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: wp-routable.php:4
+msgid "https://docs.routable.tech"
+msgstr ""
+
+#. Description of the plugin
+#: wp-routable.php:5
+msgid "Card payments for WooCommerce through Routable: a hosted payment page, or inline on your checkout."
+msgstr ""
+
+#: src/Admin/AdminAssets.php:81
+msgid "Disconnect this Routable account?"
+msgstr ""
+
+#: src/Admin/AdminAssets.php:82
+msgid "Make a new webhook endpoint?"
+msgstr ""
+
+#: src/Admin/AdminAssets.php:83
+msgid "Delete this webhook? Orders may stop updating from Routable until you create a new one."
+msgstr ""
+
+#: src/Admin/CheckoutSettings.php:129
+#: src/Admin/SettingsScreen.php:375
+msgid "Inline needs a Pro account."
+msgstr ""
+
+#: src/Admin/CheckoutSettings.php:134
+#: src/Admin/SettingsScreen.php:377
+msgid "Inline needs the public key. Add it on the Connection tab."
+msgstr ""
+
+#. translators: %s: a colour setting's label, e.g. "Accent colour".
+#: src/Admin/CheckoutSettings.php:169
+#, php-format
+msgid "%s: enter a colour like #1a2b3c."
+msgstr ""
+
+#. translators: %s: the Routable account's name.
+#: src/Admin/ConnectForm.php:66
+#: templates/admin/wizard-done.php:14
+#, php-format
+msgid "Connected to %s."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:74
+msgid "Enter a secret key that starts with sk_test_ or sk_live_."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:79
+msgid "Enter the whole public key from Developers in your Routable dashboard: pk_test_ or pk_live_ followed by 32 letters and digits."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:82
+msgid "The secret key and the public key are from different environments."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:88
+msgid "This key does not match the environment of the endpoint."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:208
+msgid "The endpoint could not be reached. Check it and try again."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:211
+msgid "This secret key was not accepted."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:212
+msgid "This secret key cannot read the account. Use a key with full access."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:214
+msgid "Routable could not check the connection. Please try again."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:232
+#: src/Admin/SettingsScreen.php:453
+#: src/Settings/FormFields.php:137
+#: src/Settings/FormFields.php:144
+msgid "Account default"
+msgstr ""
+
+#: src/Admin/ConnectionService.php:242
+msgid "Routable could not load the list. Please try again."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:254
+#: src/Payments/Refunds.php:95
+#: src/Webhooks/EndpointManager.php:339
+msgid "Connect your Routable account first."
+msgstr ""
+
+#: src/Admin/ConnectionService.php:263
+msgid "No Routable API answered at this endpoint."
+msgstr ""
+
+#: src/Admin/PluginsPage.php:89
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:180
+msgid "You are not allowed to change these settings."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:196
+msgid "Account details updated."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:206
+msgid "Disconnected."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:219
+msgid "Webhook deleted."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:245
+#: src/Webhooks/EndpointManager.php:358
+msgid "Could not set up the webhook. Please try again."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:253
+msgid "The old webhook could not be deleted. Delete it in your Routable dashboard."
+msgstr ""
+
+msgid "Webhooks are set up."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:296
+msgid "Pro"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:296
+msgid "Lite"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:297
+msgid "Live"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:297
+msgid "Test"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:356
+msgid "This shop is not using Inline. Choose it under Payment form on the Checkout tab."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:400
+msgid "Routable could not load the webhook status."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:410
+msgid "Not set up"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:469
+msgid "Active"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:470
+msgid "Disabled"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:471
+msgid "Unknown"
+msgstr ""
+
+#: src/Admin/Wizard.php:82
+msgid "Routable setup"
+msgstr ""
+
+#: src/Admin/Wizard.php:109
+#: src/Admin/Wizard.php:167
+msgid "You are not allowed to set up Routable."
+msgstr ""
+
+#: src/Admin/Wizard.php:137
+#: templates/admin/connection.php:41
+#: templates/admin/wizard-connect.php:17
+msgid "Connect"
+msgstr ""
+
+#: src/Admin/Wizard.php:138
+#: src/Settings/FormFields.php:44
+#: templates/admin/wizard-checkout.php:15
+msgid "Checkout"
+msgstr ""
+
+#: src/Admin/Wizard.php:139
+#: src/Settings/FormFields.php:46
+#: templates/admin/wizard-webhooks.php:12
+msgid "Webhooks"
+msgstr ""
+
+#: src/Admin/Wizard.php:140
+msgid "Done"
+msgstr ""
+
+#: src/Admin/Wizard.php:280
+msgid "Routable is set up."
+msgstr ""
+
+#: src/Frontend/Assets.php:164
+msgid "Card payments are unavailable right now. Please choose another payment method."
+msgstr ""
+
+#: src/Frontend/Assets.php:165
+msgid "Your card could not be checked. Please try again."
+msgstr ""
+
+#: src/Frontend/Assets.php:166
+msgid "Please check your card details."
+msgstr ""
+
+#: src/Frontend/ReturnPage.php:124
+#: src/Payments/StatusSync.php:468
+msgid "Your card was declined. Please try another card."
+msgstr ""
+
+#: src/Frontend/ReturnPage.php:147
+#: templates/confirm.php:18
+msgid "Confirming your order…"
+msgstr ""
+
+#: src/Frontend/ReturnPage.php:148
+msgid "Still confirming your payment. We will email you when it is done."
+msgstr ""
+
+#: src/Frontend/ReturnPage.php:149
+#: templates/confirm.php:21
+msgid "View your order"
+msgstr ""
+
+#: src/Frontend/ReturnPage.php:150
+msgid "Could not check your payment. Trying again…"
+msgstr ""
+
+#: src/Frontend/ReturnPage.php:165
+msgid "Confirming your order"
+msgstr ""
+
+#: src/Gateway/Gateway.php:38
+msgid "Card payments through Routable."
+msgstr ""
+
+#: src/Gateway/Gateway.php:155
+msgid "This order could not be found. Please try again."
+msgstr ""
+
+#: src/Gateway/Gateway.php:183
+msgid "This order could not be found."
+msgstr ""
+
+#: src/Payments/Items.php:110
+msgid "Tax"
+msgstr ""
+
+#: src/Payments/Items.php:122
+msgid "Discount"
+msgstr ""
+
+#. translators: %s: the coupon codes, comma separated.
+#: src/Payments/Items.php:124
+#, php-format
+msgid "Discount (%s)"
+msgstr ""
+
+#: src/Payments/Items.php:142
+msgid "Item"
+msgstr ""
+
+#. translators: 1: the product's name, 2: how many.
+#: src/Payments/Items.php:146
+#, php-format
+msgid "%1$s × %2$d"
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:130
+#: src/Payments/PaymentProcessor.php:543
+msgid "Please enter your card details again."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:135
+msgid "This order is being paid already."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:242
+msgid "An earlier payment for this order is still open. Please try again in about 30 minutes."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:379
+msgid "This order is paid already."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:382
+msgid "A payment for this order is still in progress. Please wait a moment and try again."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:432
+#: src/Payments/PaymentProcessor.php:442
+#: src/Payments/PaymentProcessor.php:485
+#: src/Payments/PaymentProcessor.php:729
+msgid "Your payment could not be started. Please try again."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:568
+#: src/Payments/PaymentProcessor.php:587
+msgid "Your payment could not be processed. Please try again."
+msgstr ""
+
+#: src/Payments/PaymentProcessor.php:690
+msgid "This order has nothing to pay."
+msgstr ""
+
+#. translators: %s: the order number.
+#: src/Payments/PaymentProcessor.php:698
+#, php-format
+msgid "Order %s"
+msgstr ""
+
+#. translators: %s: the payment ID, pay_….
+#: src/Payments/PaymentProcessor.php:788
+#, php-format
+msgid "Routable payment %s started."
+msgstr ""
+
+#: src/Payments/Refunds.php:61
+msgid "This order has no Routable payment to refund."
+msgstr ""
+
+#: src/Payments/Refunds.php:69
+msgid "Enter an amount to refund."
+msgstr ""
+
+#. translators: 1: the refund ID, re_…; 2: its amount and currency.
+#: src/Payments/Refunds.php:131
+#, php-format
+msgid "Routable refund %1$s of %2$s was made outside WooCommerce."
+msgstr ""
+
+#. translators: 1: the refund ID, re_…; 2: its amount and currency.
+#: src/Payments/Refunds.php:145
+#, php-format
+msgid "Routable refund %1$s of %2$s requested."
+msgstr ""
+
+#. translators: 1: the refund ID, re_…; 2: its amount and currency.
+#: src/Payments/Refunds.php:147
+#, php-format
+msgid "Routable refund %1$s of %2$s succeeded."
+msgstr ""
+
+#. translators: 1: the refund ID, re_…; 2: its amount and currency; 3: why, a code.
+#: src/Payments/Refunds.php:149
+#, php-format
+msgid "Routable refund %1$s of %2$s failed (%3$s). The money was not returned."
+msgstr ""
+
+#: src/Payments/Refunds.php:282
+msgid "Nothing is left to refund on this payment."
+msgstr ""
+
+#: src/Payments/Refunds.php:283
+msgid "This amount is more than is left to refund."
+msgstr ""
+
+#. translators: %s: the amount left to refund and its currency, e.g. 19.99 EUR.
+#: src/Payments/Refunds.php
+#, php-format
+msgid "No more than %s can be refunded on this payment."
+msgstr ""
+
+#: src/Payments/Refunds.php:284
+msgid "This payment cannot be refunded yet."
+msgstr ""
+
+#: src/Payments/Refunds.php:285
+msgid "The refund could not be sent to Routable. Please try again."
+msgstr ""
+
+#: src/Payments/StatusSync.php:221
+msgid "Your order total changed. Please pay again."
+msgstr ""
+
+#. translators: 1: the payment ID, pay_…; 2: its amount and currency; 3: the order's total and currency.
+#: src/Payments/StatusSync.php:242
+#, php-format
+msgid "Routable payment %1$s of %2$s succeeded, but this order's total is %3$s, so it was not marked paid. Refund %1$s in your Routable dashboard."
+msgstr ""
+
+#. translators: %s: the payment ID, pay_….
+#: src/Payments/StatusSync.php:321
+#, php-format
+msgid "Routable payment %s approved."
+msgstr ""
+
+#. translators: 1: the payment ID, pay_…; 2: why it failed.
+#: src/Payments/StatusSync.php:326
+#, php-format
+msgid "Routable payment %1$s failed: %2$s"
+msgstr ""
+
+#: src/Payments/StatusSync.php:463
+msgid "Your payment session expired. Please try again."
+msgstr ""
+
+#: src/Payments/StatusSync.php:464
+msgid "Your payment was cancelled. Please try again."
+msgstr ""
+
+#. translators: 1: the earlier payment's ID, pay_…; 2: the order's payment ID.
+#: src/Payments/StatusSync.php:520
+#, php-format
+msgid "Routable payment %1$s also succeeded, but this order is paid by %2$s. Refund %1$s in your Routable dashboard."
+msgstr ""
+
+#: src/Plugin.php:209
+msgid "Settings"
+msgstr ""
+
+#: src/Plugin.php:219
+msgid "Routable needs WooCommerce to be installed and active."
+msgstr ""
+
+#: src/Rest/StatusController.php:98
+msgid "Not found."
+msgstr ""
+
+#: src/Settings/CheckoutLanguage.php:32
+msgid "Use the site's language"
+msgstr ""
+
+#: src/Settings/CheckoutLanguage.php:33
+msgid "English"
+msgstr ""
+
+#: src/Settings/CheckoutLanguage.php:34
+msgid "Spanish"
+msgstr ""
+
+#: src/Settings/CheckoutLanguage.php:35
+msgid "Chinese (Simplified)"
+msgstr ""
+
+#: src/Settings/CheckoutLanguage.php:36
+msgid "Portuguese"
+msgstr ""
+
+#: src/Settings/CheckoutLanguage.php:37
+msgid "French"
+msgstr ""
+
+#: src/Settings/Endpoint.php:137
+msgid "Enter the API endpoint, e.g. api.example.com."
+msgstr ""
+
+#: src/Settings/FormFields.php:43
+msgid "Connection"
+msgstr ""
+
+#: src/Settings/FormFields.php:45
+msgid "Inline"
+msgstr ""
+
+#: src/Settings/FormFields.php:47
+msgid "Advanced"
+msgstr ""
+
+#: src/Settings/FormFields.php:55
+msgid "Online Card Payment"
+msgstr ""
+
+#: src/Settings/FormFields.php:76
+msgid "Enable"
+msgstr ""
+
+#: src/Settings/FormFields.php:78
+#: templates/admin/wizard-done.php:18
+msgid "Show Routable at checkout"
+msgstr ""
+
+#: src/Settings/FormFields.php:83
+msgid "Order lines"
+msgstr ""
+
+#: src/Settings/FormFields.php:85
+msgid "Send the order lines with the payment"
+msgstr ""
+
+#: src/Settings/FormFields.php:90
+msgid "Customers"
+msgstr ""
+
+#: src/Settings/FormFields.php:92
+msgid "Save signed-in shoppers as customers"
+msgstr ""
+
+#: src/Settings/FormFields.php:97
+msgid "Checkout label"
+msgstr ""
+
+#: src/Settings/FormFields.php:103
+msgid "Payment logos"
+msgstr ""
+
+#: src/Settings/FormFields.php:109
+msgid "Logo position"
+msgstr ""
+
+#: src/Settings/FormFields.php:112
+msgid "After the label"
+msgstr ""
+
+#: src/Settings/FormFields.php:113
+msgid "Before the label"
+msgstr ""
+
+#: src/Settings/FormFields.php:119
+msgid "Description"
+msgstr ""
+
+#: src/Settings/FormFields.php:125
+msgid "Payment form"
+msgstr ""
+
+#: src/Settings/FormFields.php:128
+msgid "Redirect"
+msgstr ""
+
+#: src/Settings/FormFields.php:129
+#: src/Settings/FormFields.php:135
+msgid "Routing profile"
+msgstr ""
+
+#: src/Settings/FormFields.php:142
+msgid "Checkout brand"
+msgstr ""
+
+#: src/Settings/FormFields.php:150
+msgid "Checkout language"
+msgstr ""
+
+#: src/Settings/FormFields.php:157
+msgid "Theme"
+msgstr ""
+
+#: src/Settings/FormFields.php:160
+msgid "Auto"
+msgstr ""
+
+#: src/Settings/FormFields.php:161
+msgid "Light"
+msgstr ""
+
+#: src/Settings/FormFields.php:162
+msgid "Dark"
+msgstr ""
+
+#: src/Settings/FormFields.php:182
+msgid "Debug log"
+msgstr ""
+
+#: src/Settings/FormFields.php:184
+msgid "Log each payment step"
+msgstr ""
+
+#: src/Settings/FormFields.php:190
+msgid "Request log"
+msgstr ""
+
+#: src/Settings/FormFields.php:192
+msgid "Log all requests"
+msgstr ""
+
+#: src/Settings/FormFields.php:198
+msgid "Response log"
+msgstr ""
+
+#: src/Settings/FormFields.php:200
+msgid "Log all responses"
+msgstr ""
+
+#: src/Settings/FormFields.php:206
+msgid "Webhook log"
+msgstr ""
+
+#: src/Settings/FormFields.php:208
+msgid "Log webhook activity"
+msgstr ""
+
+#: src/Settings/FormFields.php:214
+msgid "Plugin data"
+msgstr ""
+
+#: src/Settings/FormFields.php:216
+#: templates/admin/deactivate-dialog.php:21
+msgid "Keep this data if the plugin is deleted"
+msgstr ""
+
+#: src/Settings/FormFields.php:217
+msgid "Deleting the plugin always removes its webhook from Routable. If this is off, it also permanently deletes its settings, secret keys and saved customer IDs. Orders are not affected."
+msgstr ""
+
+#: src/Settings/FormFields.php:241
+msgid "Accent colour (light)"
+msgstr ""
+
+msgid "Accent colour (dark)"
+msgstr ""
+
+#: src/Settings/FormFields.php:242
+msgid "Background colour (light)"
+msgstr ""
+
+msgid "Background colour (dark)"
+msgstr ""
+
+#: src/Settings/FormFields.php:243
+msgid "Text colour (light)"
+msgstr ""
+
+msgid "Text colour (dark)"
+msgstr ""
+
+#: src/Settings/FormFields.php:244
+msgid "Secondary text colour (light)"
+msgstr ""
+
+msgid "Secondary text colour (dark)"
+msgstr ""
+
+#: src/Settings/FormFields.php:245
+msgid "Placeholder colour (light)"
+msgstr ""
+
+msgid "Placeholder colour (dark)"
+msgstr ""
+
+#: src/Settings/FormFields.php:246
+msgid "Border colour (light)"
+msgstr ""
+
+msgid "Border colour (dark)"
+msgstr ""
+
+#: src/Settings/FormFields.php:247
+msgid "Error colour (light)"
+msgstr ""
+
+msgid "Error colour (dark)"
+msgstr ""
+
+#: src/Settings/PaymentLogos.php:68
+msgid "Cards"
+msgstr ""
+
+#: src/Settings/PaymentLogos.php:72
+msgid "Wallets"
+msgstr ""
+
+#: src/Settings/PaymentLogos.php:76
+msgid "Buy now, pay later"
+msgstr ""
+
+#: src/Settings/PaymentLogos.php:80
+msgid "Bank payments"
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:86
+msgid "Webhooks need your site on https. Switch the site address to https and try again."
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:353
+msgid "Could not reach Routable. Please try again."
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:354
+msgid "The secret key was refused. Check it on the Connection tab."
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:355
+msgid "The secret key can't manage webhooks. Use a key with full access."
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:356
+msgid "Routable refused this site's webhook URL. It must be public and use https."
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:357
+msgid "Routable refused the webhook endpoint. Delete an unused endpoint in your Routable dashboard and try again."
+msgstr ""
+
+#: templates/admin/connection-fields.php:18
+msgid "API endpoint"
+msgstr ""
+
+#: templates/admin/connection-fields.php:26
+msgid "Secret key"
+msgstr ""
+
+#: templates/admin/connection-fields.php:29
+msgid "Saved. Leave empty to keep it."
+msgstr ""
+
+#: templates/admin/connection-fields.php:37
+msgid "Public key"
+msgstr ""
+
+#: templates/admin/connection.php:19
+msgid "Account"
+msgstr ""
+
+#: templates/admin/connection.php:41
+msgid "Save connection"
+msgstr ""
+
+#: templates/admin/connection.php:44
+msgid "Check again"
+msgstr ""
+
+#: templates/admin/connection.php:45
+msgid "Disconnect"
+msgstr ""
+
+#: templates/admin/connection.php:47
+msgid "Use the setup wizard"
+msgstr ""
+
+#: templates/admin/deactivate-dialog.php:16
+msgid "Deactivate Routable"
+msgstr ""
+
+#: templates/admin/deactivate-dialog.php:17
+msgid "If you delete this plugin later, its webhook is removed from Routable, and its settings, secret keys and saved customer IDs are permanently deleted. Orders are not affected."
+msgstr ""
+
+#: templates/admin/deactivate-dialog.php:25
+msgid "Cancel"
+msgstr ""
+
+#: templates/admin/deactivate-dialog.php:26
+msgid "Deactivate"
+msgstr ""
+
+#: templates/admin/logos-row.php:25
+msgid "None"
+msgstr ""
+
+#: templates/admin/settings-advanced.php:13
+msgid "View logs"
+msgstr ""
+
+#: templates/admin/settings-advanced.php:15
+msgid "Run the setup wizard again"
+msgstr ""
+
+#: templates/admin/settings-header.php:14
+msgid "Return to payments"
+msgstr ""
+
+#: templates/admin/settings-header.php:16
+msgid "Routable settings"
+msgstr ""
+
+#: templates/admin/settings-webhooks.php:30
+#: templates/admin/wizard-webhooks.php:15
+msgid "Webhook URL"
+msgstr ""
+
+#: templates/admin/settings-webhooks.php:35
+#: templates/admin/wizard-webhooks.php:20
+msgid "Status"
+msgstr ""
+
+#. translators: %s: date and time, e.g. 2026-11-05 10:00 UTC.
+#: templates/admin/settings-webhooks.php:40
+#, php-format
+msgid "Failing since %s"
+msgstr ""
+
+#: templates/admin/settings-webhooks.php:48
+msgid "Check and repair"
+msgstr ""
+
+#: templates/admin/settings-webhooks.php:49
+msgid "Recreate"
+msgstr ""
+
+#: templates/admin/settings-webhooks.php:50
+msgid "Delete"
+msgstr ""
+
+#: templates/admin/settings-webhooks.php:52
+msgid "Create webhook"
+msgstr ""
+
+#: templates/admin/setup-notice.php:14
+msgid "Routable is not connected yet."
+msgstr ""
+
+#: templates/admin/setup-notice.php:15
+#: templates/admin/wizard.php:17
+msgid "Set up Routable"
+msgstr ""
+
+#: templates/admin/wizard-checkout.php:49
+#: templates/admin/wizard-connect.php:17
+msgid "Continue"
+msgstr ""
+
+#: templates/admin/wizard-connect.php:12
+msgid "Connect your Routable account"
+msgstr ""
+
+#: templates/admin/wizard-done.php:12
+msgid "Ready"
+msgstr ""
+
+#: templates/admin/wizard-done.php:22
+msgid "Finish"
+msgstr ""
+
+#: templates/admin/wizard-webhooks.php:21
+msgid "Set up"
+msgstr ""
+
+#: templates/admin/wizard-webhooks.php:27
+msgid "Check and continue"
+msgstr ""
+
+#: templates/admin/wizard-webhooks.php:27
+msgid "Set up webhooks"
+msgstr ""
+
+#: templates/admin/wizard-webhooks.php:29
+msgid "Skip for now"
+msgstr ""

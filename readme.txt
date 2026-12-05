@@ -1,0 +1,118 @@
+=== Routable ===
+Tags: woocommerce, payments, credit card, checkout, payment gateway
+Requires at least: 6.5
+Tested up to: 6.8
+Requires PHP: 8.2
+Stable tag: 0.1.0
+WC requires at least: 8.5
+WC tested up to: 10.3
+
+Take card payments in WooCommerce with Routable: a hosted payment page, or inline right on your checkout.
+
+== Description ==
+
+Routable connects your WooCommerce store to your Routable account. Payments follow the routing you set up in Routable.
+
+= Two ways to take payments =
+
+* **Redirect**: the customer places the order and pays on a Routable payment page, then comes back to your store.
+* **Inline** (Pro accounts): the customer enters the card on your checkout page. The fields are served by Routable in a secure frame, so card numbers never reach your server.
+
+= Features =
+
+* Works with the Checkout block and the classic `[woocommerce_checkout]` shortcode, and on the order-pay page.
+* Setup wizard: enter your API endpoint and keys, pick a routing profile and a checkout brand, and the webhook is set up for you.
+* Your own checkout label, with the payment logos you choose before or after it.
+* Inline appearance: automatic, light or dark theme, with your own colours for each.
+* Checkout language: English, Spanish, Simplified Chinese, Portuguese or French, fixed or following your site's language.
+* 3-D Secure: customers who need to confirm their card are sent to their bank, then back to a confirming page.
+* Each order is charged once, even if the customer clicks Place order twice or the connection drops.
+* Order items, shipping, fees, tax and discounts are sent with the payment when they add up to the order total (you can turn this off).
+* Refunds from the WooCommerce order screen, full or partial.
+* Refunds made in your Routable dashboard update the order's refunded amount and status.
+* Setting an order to Refunded by hand returns no money; the order gets a note saying so.
+* Order statuses stay up to date through webhooks.
+* Compatible with High-Performance Order Storage (HPOS).
+
+= Requirements =
+
+* A Routable account, with a secret key (`sk_`) and, for Inline, a public key (`pk_`).
+* WooCommerce 8.5 or later, PHP 8.2 or later.
+* Your store served over HTTPS.
+
+== Installation ==
+
+1. Upload the plugin and activate it. WooCommerce must be active.
+2. The setup wizard opens. Enter your API endpoint (for example `api.example.com`) and your secret key. On a Pro account, you can then enter your public key for Inline.
+3. Choose a routing profile and a checkout brand, or keep your account's defaults.
+4. Choose Redirect or Inline. Inline is available on Pro accounts.
+5. Finish the wizard. The webhook endpoint is created for you.
+
+You can change everything later in WooCommerce > Settings > Payments > Routable.
+
+== Frequently Asked Questions ==
+
+= Where do I find my API endpoint and keys? =
+
+In your Routable dashboard, under Developers > Keys.
+
+= Why can't I choose Inline? =
+
+Inline is available on Pro accounts. On other accounts customers pay on the payment page.
+
+= Does the plugin store card details? =
+
+No. Card details are entered on the Routable payment page or in Routable's inline fields. Your store only receives the payment result.
+
+= Can I capture payments later? =
+
+No. Payments are captured when they are approved.
+
+= Can customers save their cards? =
+
+Not yet.
+
+= Can I test without real money? =
+
+Yes. Use your test keys (`sk_test_` and `pk_test_`) with your sandbox API endpoint.
+
+= What happens if the customer closes the browser after paying? =
+
+The order is updated by the webhook, so it is marked paid even if the customer never comes back to your store.
+
+= What if the connection drops while a card is being charged? =
+
+The plugin saves the payment request on the order before sending it. The next try for that order sends the same request again, so the card is charged once. If a second payment for an order still succeeds, the order gets a note saying which payment to refund in your Routable dashboard.
+
+= What if the order total changes after a payment was started? =
+
+An order is only marked paid by a payment for its current total and currency. A payment that succeeded for an earlier total leaves the order unpaid and adds a note saying which payment to refund in your Routable dashboard; the customer can then pay the new total. While a payment for an earlier total is still being processed, the customer is asked to wait a moment and try again, so the card is never charged twice.
+
+= How do I see what happened to a payment? =
+
+Each paid order shows the Routable payment ID as its transaction ID. Every failed call to Routable is logged in WooCommerce > Status > Logs, with its request ID for your dashboard's Request logs. The Advanced tab can add each payment step, all requests, all responses (background payment checks included) and webhook activity. Lines from one checkout or webhook share a `trace` ID.
+
+Card data, tokens, keys, payment page and 3-D Secure links, and customer names, emails, phone numbers, addresses and IP addresses are never logged, and webhooks are logged as a summary, never their raw body. WooCommerce deletes old logs by its own retention setting.
+
+== External services ==
+
+This plugin connects to Routable to take payments. Nothing is sent until you enter your API endpoint and keys.
+
+* **Routable API** (the endpoint you enter, for example `https://api.example.com`): your keys are checked during setup, and payments, refunds and the webhook endpoint are created there. The order amount, currency, order number, order items when sent, and the return address of your store are sent with each payment.
+* **Routable inline fields and payment page** (`https://pay.` followed by your endpoint's domain): with Inline, the customer's browser loads the fields' script from there and sends the card details straight to Routable. With Redirect, the customer is sent there to pay.
+* **Webhooks**: Routable sends payment and refund updates to `/wp-json/routable/v1/webhook` on your store. Each update is signed and checked.
+
+== Changelog ==
+
+= 0.1.0 =
+* First release: Redirect and Inline, Checkout block and shortcode checkout, setup wizard, webhooks, refunds, HPOS.
+* Logging: every API error, optional logs of all requests, all responses and webhook activity, and a trace ID on every line.
+* Checkout label defaults to "Online Card Payment", and payment logos can show beside it.
+* Signed-in shoppers are saved as customers, unless turned off on the Checkout tab.
+* A refund over what's left on the Routable payment says how much can still be refunded.
+* Deleting the plugin removes its webhook from Routable and deletes its settings, secret keys and saved customer IDs. Choose to keep that data when deactivating, or on the Advanced tab.
+
+== Upgrade Notice ==
+
+= 0.1.0 =
+First release.

@@ -1,0 +1,54 @@
+// The "Confirming your order" page, in the theme's colours (currentColor) and
+// fonts. Under prefers-reduced-motion the spinner shows without spinning.
+
+.routable-confirm {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1em;
+	margin: 3em auto;
+	max-width: 32em;
+	text-align: center;
+}
+
+.routable-confirm__spinner {
+	display: block;
+	box-sizing: border-box;
+	width: 2.5em;
+	height: 2.5em;
+	border: 0.25em solid currentcolor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	opacity: 0.75;
+	animation: routable-confirm-spin 0.9s linear infinite;
+}
+
+.routable-confirm.is-waiting .routable-confirm__spinner {
+	animation-duration: 2.4s;
+}
+
+.routable-confirm__message,
+.routable-confirm__link {
+	margin: 0;
+}
+
+.routable-confirm__link[hidden] {
+	display: none;
+}
+
+@keyframes routable-confirm-spin {
+
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.routable-confirm__spinner,
+	.routable-confirm.is-waiting .routable-confirm__spinner {
+		animation: none;
+		border-right-color: currentcolor;
+		opacity: 0.4;
+	}
+}
