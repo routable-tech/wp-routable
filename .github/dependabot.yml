@@ -1,5 +1,6 @@
-# Pull requests for new versions, which CI checks like any other. A new PHP SDK version gets a pull request of its own;
-# the development tools come grouped, one pull request per ecosystem.
+# Pull requests for new versions, which CI checks like any other. Minor and patch updates come grouped, one pull request
+# per ecosystem; a major update comes on its own, so one that breaks something can't hold the others back. A new PHP SDK
+# version always gets a pull request of its own.
 version: 2
 updates:
   - package-ecosystem: composer
@@ -9,6 +10,8 @@ updates:
     groups:
       dev-tools:
         dependency-type: development
+        update-types: [minor, patch]
+
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -16,6 +19,26 @@ updates:
     groups:
       dev-tools:
         dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # @wordpress/scripts builds, lints and tests with its own Babel, React and webpack: these follow its majors,
+      # updated together with it, never alone.
+      - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@wordpress/babel-preset-default"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@wordpress/element"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@wordpress/i18n"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@woocommerce/dependency-extraction-webpack-plugin"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Node's types follow the Node version CI runs on: 22, set in ci.yml.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -23,3 +46,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]

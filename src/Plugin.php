@@ -114,12 +114,16 @@ final class Plugin {
 	}
 
 	/**
-	 * A URL inside the plugin.
+	 * A URL inside the plugin, never empty: WordPress's folder URL always ends in a slash, and without one it's the
+	 * site root's.
 	 *
 	 * @param string $relative E.g. `build/blocks.js`.
+	 * @return non-empty-string
 	 */
 	public function url( string $relative = '' ): string {
-		return plugin_dir_url( $this->file ) . ltrim( $relative, '/' );
+		$folder = plugin_dir_url( $this->file );
+
+		return ( '' === $folder ? '/' : $folder ) . ltrim( $relative, '/' );
 	}
 
 	/**

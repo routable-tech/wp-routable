@@ -259,6 +259,36 @@ final class AssetsTest extends TestCase {
 		$this->assertSame( Plugin::VERSION, $this->scripts[ Assets::BLOCKS ][2] );
 	}
 
+	/**
+	 * Dependencies an asset file might list that aren't script handles.
+	 *
+	 * @return array<string, array{string, list<string>}>
+	 */
+	public static function badDependencies(): array {
+		return array(
+			'an empty name'           => array( "array( 'react', '', 'wc-settings' )", array( 'react', 'wc-settings' ) ),
+			'only empty names'        => array( "array( '', '' )", array() ),
+			'not strings'             => array( "array( 'react', 7, null, false, array( 'x' ) )", array( 'react' ) ),
+			'empty and others'        => array( "array( '', 0, 'react' )", array( 'react' ) ),
+			'a repeated name'         => array( "array( 'react', 'react' )", array( 'react' ) ),
+			'dependencies not a list' => array( "'react'", array() ),
+		);
+	}
+
+	/**
+	 * @param string       $deps The asset file's dependencies, as PHP.
+	 * @param list<string> $want What the bundle is registered with.
+	 */
+	#[DataProvider( 'badDependencies' )]
+	public function testOnlyScriptHandlesBecomeDependencies( string $deps, array $want ): void {
+		file_put_contents( $this->dir . 'build/blocks.asset.php', "<?php return array( 'dependencies' => {$deps}, 'version' => 'b1' );" );
+
+		$this->assets( array() )->register_scripts();
+
+		$this->assertSame( $want, $this->scripts[ Assets::BLOCKS ][1] );
+		$this->assertSame( 'b1', $this->scripts[ Assets::BLOCKS ][2] );
+	}
+
 	public function testRegisteringTwiceRegistersOnce(): void {
 		$assets = $this->assets( self::INLINE );
 		$assets->register_scripts();

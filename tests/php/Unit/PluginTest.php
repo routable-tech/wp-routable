@@ -11,6 +11,7 @@ namespace Routable\Woo\Tests\Unit;
 
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Gateway\Gateway;
 use Routable\Woo\Plugin;
@@ -56,6 +57,27 @@ final class PluginTest extends TestCase {
 		$this->assertSame( 'wp-routable/wp-routable.php', $plugin->basename() );
 		$this->assertSame( '/var/www/wp-content/plugins/wp-routable/templates/confirm.php', $plugin->path( 'templates/confirm.php' ) );
 		$this->assertSame( 'https://shop.example/wp-content/plugins/wp-routable/build/blocks.js', $plugin->url( '/build/blocks.js' ) );
+	}
+
+	/**
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function urls(): array {
+		return array(
+			'a file'                        => array( 'https://shop.example/wp-content/plugins/wp-routable/', 'build/blocks.js', 'https://shop.example/wp-content/plugins/wp-routable/build/blocks.js' ),
+			'a leading slash'               => array( 'https://shop.example/wp-content/plugins/wp-routable/', '/build/blocks.js', 'https://shop.example/wp-content/plugins/wp-routable/build/blocks.js' ),
+			'the folder'                    => array( 'https://shop.example/wp-content/plugins/wp-routable/', '', 'https://shop.example/wp-content/plugins/wp-routable/' ),
+			'WordPress gives no folder URL' => array( '', 'build/blocks.js', '/build/blocks.js' ),
+			'no folder URL and no file'     => array( '', '', '/' ),
+		);
+	}
+
+	#[DataProvider( 'urls' )]
+	public function testAUrlIsNeverEmpty( string $folder, string $relative, string $want ): void {
+		$plugin = $this->boot();
+		Functions\when( 'plugin_dir_url' )->justReturn( $folder );
+
+		$this->assertSame( $want, $plugin->url( $relative ) );
 	}
 
 	public function testWithoutWooCommerceOnlyANoticeIsAdded(): void {

@@ -1,12 +1,14 @@
-# The plugin's checks, side by side, on every push and pull request (and for each release, called by release.yml on
-# the commit being released): the PHP tests on every supported PHP, PHPStan, coding standards, composer.json and the
-# audits, the JS lint and tests, and the zip: built once, checked, then installed on a real WordPress with WooCommerce,
-# the oldest versions the plugin supports and the latest. The zip CI tested is the one a release publishes.
+# The plugin's checks, side by side, on every push to master and every pull request (and for each release, called by
+# release.yml on the commit being released): the PHP tests on every supported PHP, PHPStan, coding standards,
+# composer.json and the audits, the JS lint and tests, and the zip: built once, checked, then installed on a real
+# WordPress with WooCommerce, the oldest versions the plugin supports and the latest. The zip CI tested is the one a
+# release publishes.
 
 name: CI
 
 on:
   push:
+    branches: [master] # other branches are checked by their pull request, once
   pull_request:
   workflow_call:
 
@@ -28,58 +30,58 @@ jobs:
       matrix:
         php: ["8.2", "8.3", "8.4", "8.5"]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           extensions: curl, json, zip
           coverage: none
-      - uses: ramsey/composer-install@v3 # runs Strauss, which writes vendor-prefixed/
+      - uses: ramsey/composer-install@v4 # runs Strauss, which writes vendor-prefixed/
       - run: composer test
 
   phpstan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - run: composer stan
 
   code-style:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - run: composer cs
 
   composer:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
           coverage: none
       - run: composer validate --strict --no-check-version
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - run: composer audit --locked
 
   js:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -94,21 +96,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
           extensions: zip
           coverage: none
-      - uses: ramsey/composer-install@v3
-      - uses: actions/setup-node@v5
+      - uses: ramsey/composer-install@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run plugin-zip
       - run: php tools/zip-check.php wp-routable.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wp-routable-zip
           path: wp-routable.zip
@@ -128,13 +130,13 @@ jobs:
           - { wp: "6.5", wc: "8.5.0", php: "8.2" }
           - { wp: latest, wc: latest, php: "8.5" }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           extensions: pdo_sqlite, sqlite3, zip, curl
           coverage: none
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wp-routable-zip
       - run: sh tools/wp-smoke.sh wp-routable.zip

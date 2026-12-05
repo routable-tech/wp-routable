@@ -257,11 +257,12 @@ final class Assets implements Registrable {
 	}
 
 	/**
-	 * A bundle's build/<entry>.asset.php, or no dependencies and the plugin's version when it's missing.
+	 * A bundle's build/<entry>.asset.php, or no dependencies and the plugin's version when it's missing. Only script
+	 * handles become dependencies: names, once each.
 	 *
 	 * @param Plugin $plugin The plugin.
 	 * @param string $entry  The build entry.
-	 * @return array{dependencies: list<string>, version: string}
+	 * @return array{dependencies: list<non-empty-string>, version: string}
 	 */
 	private function asset( Plugin $plugin, string $entry ): array {
 		$file  = $plugin->path( 'build/' . $entry . '.asset.php' );
@@ -277,7 +278,7 @@ final class Assets implements Registrable {
 		$deps = isset( $asset['dependencies'] ) && is_array( $asset['dependencies'] ) ? $asset['dependencies'] : array();
 
 		return array(
-			'dependencies' => array_values( array_filter( $deps, 'is_string' ) ),
+			'dependencies' => array_values( array_unique( array_filter( $deps, static fn ( mixed $dep ): bool => is_string( $dep ) && '' !== $dep ) ) ),
 			'version'      => isset( $asset['version'] ) && is_string( $asset['version'] ) ? $asset['version'] : Plugin::VERSION,
 		);
 	}
