@@ -61,7 +61,7 @@ final class AdminAssets {
 	 * @return array{isPro: bool, hasPublicKey: bool, inlineOnly: list<string>, redirectOnly: list<string>, themeField: string, lightOnly: list<string>, darkOnly: list<string>, i18n: array<string, string>}
 	 */
 	public static function data( Options $options ): array {
-		$only = array(
+		$only   = array(
 			'inline'   => array(),
 			'redirect' => array(),
 		);

@@ -41,18 +41,18 @@ final class Options {
 	public const ACCOUNT_LIVEMODE = 'account_livemode';
 
 	// Checkout tab.
-	public const ROUTING_PROFILE      = 'routing_profile';
-	public const CHECKOUT_BRAND       = 'checkout_brand';
-	public const CHECKOUT_LANGUAGE    = 'checkout_language';
-	public const INTEGRATION          = 'integration';
-	public const APPEARANCE_THEME     = 'appearance_theme';
-	public const COLOR_PRIMARY        = 'color_primary';
-	public const COLOR_BACKGROUND     = 'color_background';
-	public const COLOR_TEXT           = 'color_text';
-	public const COLOR_TEXT_SECONDARY = 'color_text_secondary';
-	public const COLOR_PLACEHOLDER    = 'color_placeholder';
-	public const COLOR_BORDER         = 'color_border';
-	public const COLOR_DANGER         = 'color_danger';
+	public const ROUTING_PROFILE           = 'routing_profile';
+	public const CHECKOUT_BRAND            = 'checkout_brand';
+	public const CHECKOUT_LANGUAGE         = 'checkout_language';
+	public const INTEGRATION               = 'integration';
+	public const APPEARANCE_THEME          = 'appearance_theme';
+	public const COLOR_PRIMARY             = 'color_primary';
+	public const COLOR_BACKGROUND          = 'color_background';
+	public const COLOR_TEXT                = 'color_text';
+	public const COLOR_TEXT_SECONDARY      = 'color_text_secondary';
+	public const COLOR_PLACEHOLDER         = 'color_placeholder';
+	public const COLOR_BORDER              = 'color_border';
+	public const COLOR_DANGER              = 'color_danger';
 	public const COLOR_PRIMARY_DARK        = 'color_primary_dark';
 	public const COLOR_BACKGROUND_DARK     = 'color_background_dark';
 	public const COLOR_TEXT_DARK           = 'color_text_dark';
@@ -60,8 +60,8 @@ final class Options {
 	public const COLOR_PLACEHOLDER_DARK    = 'color_placeholder_dark';
 	public const COLOR_BORDER_DARK         = 'color_border_dark';
 	public const COLOR_DANGER_DARK         = 'color_danger_dark';
-	public const SEND_ITEMS           = 'send_items';
-	public const SAVE_CUSTOMERS       = 'save_customers';
+	public const SEND_ITEMS                = 'send_items';
+	public const SAVE_CUSTOMERS            = 'save_customers';
 
 	// Webhooks tab.
 	public const WEBHOOK_ENDPOINT_ID = 'webhook_endpoint_id';
@@ -80,30 +80,30 @@ final class Options {
 
 	/** Every key and its default. A key missing here is refused. */
 	public const DEFAULTS = array(
-		self::ENABLED              => 'no',
-		self::TITLE                => '',
-		self::DESCRIPTION          => '',
-		self::PAYMENT_LOGOS        => '',
-		self::LOGO_POSITION        => 'after',
-		self::ENDPOINT             => '',
-		self::SECRET_KEY           => '',
-		self::PUBLIC_KEY           => '',
-		self::ACCOUNT_ID           => '',
-		self::ACCOUNT_NAME         => '',
-		self::ACCOUNT_MODE         => '',
-		self::ACCOUNT_LIVEMODE     => 'no',
-		self::ROUTING_PROFILE      => '',
-		self::CHECKOUT_BRAND       => '',
-		self::CHECKOUT_LANGUAGE    => '',
-		self::INTEGRATION          => 'redirect',
-		self::APPEARANCE_THEME     => 'auto',
-		self::COLOR_PRIMARY        => '',
-		self::COLOR_BACKGROUND     => '',
-		self::COLOR_TEXT           => '',
-		self::COLOR_TEXT_SECONDARY => '',
-		self::COLOR_PLACEHOLDER    => '',
-		self::COLOR_BORDER         => '',
-		self::COLOR_DANGER         => '',
+		self::ENABLED                   => 'no',
+		self::TITLE                     => '',
+		self::DESCRIPTION               => '',
+		self::PAYMENT_LOGOS             => '',
+		self::LOGO_POSITION             => 'after',
+		self::ENDPOINT                  => '',
+		self::SECRET_KEY                => '',
+		self::PUBLIC_KEY                => '',
+		self::ACCOUNT_ID                => '',
+		self::ACCOUNT_NAME              => '',
+		self::ACCOUNT_MODE              => '',
+		self::ACCOUNT_LIVEMODE          => 'no',
+		self::ROUTING_PROFILE           => '',
+		self::CHECKOUT_BRAND            => '',
+		self::CHECKOUT_LANGUAGE         => '',
+		self::INTEGRATION               => 'redirect',
+		self::APPEARANCE_THEME          => 'auto',
+		self::COLOR_PRIMARY             => '',
+		self::COLOR_BACKGROUND          => '',
+		self::COLOR_TEXT                => '',
+		self::COLOR_TEXT_SECONDARY      => '',
+		self::COLOR_PLACEHOLDER         => '',
+		self::COLOR_BORDER              => '',
+		self::COLOR_DANGER              => '',
 		self::COLOR_PRIMARY_DARK        => '',
 		self::COLOR_BACKGROUND_DARK     => '',
 		self::COLOR_TEXT_DARK           => '',
@@ -111,17 +111,17 @@ final class Options {
 		self::COLOR_PLACEHOLDER_DARK    => '',
 		self::COLOR_BORDER_DARK         => '',
 		self::COLOR_DANGER_DARK         => '',
-		self::SEND_ITEMS           => 'yes',
-		self::SAVE_CUSTOMERS       => 'yes',
-		self::WEBHOOK_ENDPOINT_ID  => '',
-		self::WEBHOOK_SECRET       => '',
-		self::DEBUG_LOG            => 'no',
-		self::LOG_REQUESTS         => 'no',
-		self::LOG_RESPONSES        => 'no',
-		self::LOG_WEBHOOKS         => 'no',
-		self::KEEP_DATA            => 'no',
-		self::INSTALL_ID           => '',
-		self::WIZARD_DONE          => 'no',
+		self::SEND_ITEMS                => 'yes',
+		self::SAVE_CUSTOMERS            => 'yes',
+		self::WEBHOOK_ENDPOINT_ID       => '',
+		self::WEBHOOK_SECRET            => '',
+		self::DEBUG_LOG                 => 'no',
+		self::LOG_REQUESTS              => 'no',
+		self::LOG_RESPONSES             => 'no',
+		self::LOG_WEBHOOKS              => 'no',
+		self::KEEP_DATA                 => 'no',
+		self::INSTALL_ID                => '',
+		self::WIZARD_DONE               => 'no',
 	);
 
 	/** Keys whose values are redacted from debug output. */

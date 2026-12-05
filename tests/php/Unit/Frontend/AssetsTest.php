@@ -286,7 +286,7 @@ final class AssetsTest extends TestCase {
 		$settings = array_merge(
 			self::INLINE,
 			array(
-				Options::APPEARANCE_THEME => 'dark',
+				Options::APPEARANCE_THEME   => 'dark',
 				Options::COLOR_PRIMARY_DARK => '#0a7cff',
 			)
 		);
