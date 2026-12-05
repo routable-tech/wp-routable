@@ -9,11 +9,11 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Tests\Unit\Infrastructure;
 
-use Routable\Exception\InvalidRequestException;
-use Routable\Exception\TransportException;
-use Routable\Http\Request;
-use Routable\Http\Response;
-use Routable\RoutableClient;
+use Routable\Woo\Vendor\Routable\Exception\InvalidRequestException;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Http\Request;
+use Routable\Woo\Vendor\Routable\Http\Response;
+use Routable\Woo\Vendor\Routable\RoutableClient;
 use Routable\Woo\Tests\Fakes\FakeHttpClient;
 use Routable\Woo\Tests\TestCase;
 

@@ -114,7 +114,7 @@ final class EndpointManagerTest extends PaymentsTestCase {
 
 	public function testEventsAreTheOnesThePluginActsOn(): void {
 		foreach ( EndpointManager::EVENTS as $event ) {
-			$this->assertNotSame( \Routable\Enum\EventType::Unknown, \Routable\Enum\EventType::fromApi( $event ), $event );
+			$this->assertNotSame( \Routable\Woo\Vendor\Routable\Enum\EventType::Unknown, \Routable\Woo\Vendor\Routable\Enum\EventType::fromApi( $event ), $event );
 		}
 		$this->assertContains( 'payment.succeeded', EndpointManager::EVENTS );
 		$this->assertContains( 'refund.failed', EndpointManager::EVENTS );

@@ -9,15 +9,15 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Payments;
 
-use Routable\Enum\PaymentStatus;
-use Routable\Exception\ApiException;
-use Routable\Exception\ConflictException;
-use Routable\Exception\IdempotencyException;
-use Routable\Exception\InvalidRequestException;
-use Routable\Exception\NotFoundException;
-use Routable\Exception\RoutableException;
-use Routable\Resource\Payment;
-use Routable\RoutableClient;
+use Routable\Woo\Vendor\Routable\Enum\PaymentStatus;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\ConflictException;
+use Routable\Woo\Vendor\Routable\Exception\IdempotencyException;
+use Routable\Woo\Vendor\Routable\Exception\InvalidRequestException;
+use Routable\Woo\Vendor\Routable\Exception\NotFoundException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Resource\Payment;
+use Routable\Woo\Vendor\Routable\RoutableClient;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Frontend\ReturnPage;

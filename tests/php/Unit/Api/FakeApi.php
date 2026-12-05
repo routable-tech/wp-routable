@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Tests\Unit\Api;
 
-use Routable\Exception\TransportException;
-use Routable\Http\HttpClient;
-use Routable\Http\Request;
-use Routable\Http\Response;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Http\HttpClient;
+use Routable\Woo\Vendor\Routable\Http\Request;
+use Routable\Woo\Vendor\Routable\Http\Response;
 
 /**
  * Routes are `METHOD /path` under `/v1` (no query string). Unknown routes answer 404 like the API.

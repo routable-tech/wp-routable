@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Tests\Fakes;
 
-use Routable\Http\HttpClient;
-use Routable\Http\Request;
-use Routable\Http\Response;
+use Routable\Woo\Vendor\Routable\Http\HttpClient;
+use Routable\Woo\Vendor\Routable\Http\Request;
+use Routable\Woo\Vendor\Routable\Http\Response;
 
 /**
  * Pass it to `new Services( $http )` or `RoutableClient( …, ['http_client' => $http] )`. Queue with json(), error(),

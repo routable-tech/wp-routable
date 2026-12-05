@@ -1,0 +1,90 @@
+# Releases the plugin, by hand only: Actions → Release → Run workflow, on master, with the version (X.Y.Z). Before that,
+# merge a commit that sets the version in the plugin header (wp-routable.php), Plugin::VERSION, package.json and
+# readme.txt's Stable tag, and adds its "= X.Y.Z =" section to readme.txt's Changelog.
+#
+# Nothing is tagged until everything passes: the release check (a new version above the last, the same in all four
+# places, with its own changelog section), then all of CI on that exact commit, which builds the zip and installs it on
+# WordPress. Only then does it tag vX.Y.Z on that commit and publish the GitHub release with the changelog section as
+# its notes and the zip CI tested attached, as wp-routable.zip.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, X.Y.Z (no v)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Only from master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Releases run from master, not ${GITHUB_REF}"
+          exit 1
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # every tag, to compare the version with the released ones
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+      - run: git tag --list > "$RUNNER_TEMP/tags.txt"
+      - run: php tools/release-check.php "$VERSION" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/tags.txt"
+        env:
+          VERSION: ${{ inputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes.md
+          retention-days: 7
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [check, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the tag and the GitHub release
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: wp-routable-zip
+          path: ${{ runner.temp }}
+
+      - name: The zip is this version
+        run: |
+          got="$(unzip -p "$RUNNER_TEMP/wp-routable.zip" wp-routable/wp-routable.php | sed -n 's/^[ *]*Version:[[:space:]]*//p')"
+          if [ "$got" != "$VERSION" ]; then
+            echo "::error::The zip's plugin header says ${got}, not ${VERSION}"
+            exit 1
+          fi
+
+      # The tag goes on the commit everything above checked, even if master has moved on since.
+      - name: Tag and publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "$RUNNER_TEMP/wp-routable.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Routable\Woo\Tests\Unit\Rest;
 
 use Brain\Monkey\Functions;
-use Routable\Webhook;
+use Routable\Woo\Vendor\Routable\Webhook;
 use Routable\Woo\Payments\OrderLock;
 use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Rest\WebhookController;

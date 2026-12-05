@@ -11,7 +11,7 @@ namespace Routable\Woo\Tests\Unit\Payments;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Routable\Exception\NotFoundException;
+use Routable\Woo\Vendor\Routable\Exception\NotFoundException;
 use Routable\Woo\Payments\OrderBusyException;
 use Routable\Woo\Payments\OrderLock;
 use Routable\Woo\Payments\OrderMeta;
@@ -323,7 +323,7 @@ final class RefundsTest extends PaymentsTestCase {
 	 *
 	 * @param string $woo_refund_id The WooCommerce refund named in its metadata.
 	 */
-	private static function early_refund( string $woo_refund_id ): \Routable\Resource\Refund {
+	private static function early_refund( string $woo_refund_id ): \Routable\Woo\Vendor\Routable\Resource\Refund {
 		return self::refund(
 			array(
 				'status'   => 'succeeded',

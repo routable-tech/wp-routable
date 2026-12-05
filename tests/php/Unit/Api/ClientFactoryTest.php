@@ -133,7 +133,7 @@ final class ClientFactoryTest extends TestCase {
 	}
 
 	public function testABadOriginIsTheSdksError(): void {
-		$this->expectException( \Routable\Exception\InvalidArgumentException::class );
+		$this->expectException( \Routable\Woo\Vendor\Routable\Exception\InvalidArgumentException::class );
 
 		( new ClientFactory( new Options( array() ), $this->api ) )->client_for( '', 'sk_test_new' );
 	}

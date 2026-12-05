@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Routable\Woo\Tests\Unit\Payments;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Routable\Exception\NotFoundException;
+use Routable\Woo\Vendor\Routable\Exception\NotFoundException;
 use Routable\Woo\Payments\OrderBusyException;
 use Routable\Woo\Payments\OrderLock;
 use Routable\Woo\Payments\OrderMeta;

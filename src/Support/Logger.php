@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Support;
 
-use Routable\Log\LogSanitizer;
+use Routable\Woo\Vendor\Routable\Log\LogSanitizer;
 use Routable\Woo\Settings\Options;
 
 /**

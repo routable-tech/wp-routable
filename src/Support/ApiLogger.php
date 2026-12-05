@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Support;
 
-use Routable\Log\LogEvent;
-use Routable\Log\LogEventType;
-use Routable\Log\Logger as SdkLogger;
-use Routable\Log\LogSanitizer;
+use Routable\Woo\Vendor\Routable\Log\LogEvent;
+use Routable\Woo\Vendor\Routable\Log\LogEventType;
+use Routable\Woo\Vendor\Routable\Log\Logger as SdkLogger;
+use Routable\Woo\Vendor\Routable\Log\LogSanitizer;
 
 /**
  * Every SDK client the plugin makes logs here ({@see \Routable\Woo\Api\ClientFactory}), so no code path can miss it.

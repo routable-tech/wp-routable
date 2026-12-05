@@ -6,7 +6,7 @@ import wordpress from '@wordpress/eslint-plugin';
 import globals from 'globals';
 
 export default [
-	{ ignores: [ 'build/', 'node_modules/', 'vendor/', 'lib/', 'coverage/' ] },
+	{ ignores: [ 'build/', 'node_modules/', 'vendor/', 'vendor-prefixed/', 'coverage/' ] },
 	...wordpress.configs.recommended,
 	{
 		languageOptions: { globals: { ...globals.browser, jQuery: 'readonly' } },

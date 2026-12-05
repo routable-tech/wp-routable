@@ -9,16 +9,16 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Webhooks;
 
-use Routable\Enum\WebhookEndpointStatus;
-use Routable\Exception\ApiException;
-use Routable\Exception\AuthenticationException;
-use Routable\Exception\InvalidRequestException;
-use Routable\Exception\NotFoundException;
-use Routable\Exception\PermissionException;
-use Routable\Exception\RoutableException;
-use Routable\Exception\TransportException;
-use Routable\Resource\WebhookEndpoint;
-use Routable\RoutableClient;
+use Routable\Woo\Vendor\Routable\Enum\WebhookEndpointStatus;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\AuthenticationException;
+use Routable\Woo\Vendor\Routable\Exception\InvalidRequestException;
+use Routable\Woo\Vendor\Routable\Exception\NotFoundException;
+use Routable\Woo\Vendor\Routable\Exception\PermissionException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Resource\WebhookEndpoint;
+use Routable\Woo\Vendor\Routable\RoutableClient;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Settings\Options;

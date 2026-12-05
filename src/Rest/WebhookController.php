@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Rest;
 
-use Routable\Exception\ApiErrorException;
-use Routable\Exception\ApiException;
-use Routable\Exception\RateLimitException;
-use Routable\Exception\RoutableException;
-use Routable\Exception\TransportException;
-use Routable\Resource\Event;
-use Routable\Webhook;
+use Routable\Woo\Vendor\Routable\Exception\ApiErrorException;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\RateLimitException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Resource\Event;
+use Routable\Woo\Vendor\Routable\Webhook;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Payments\OrderBusyException;
@@ -29,7 +29,7 @@ use Routable\Woo\Webhooks\EventHandler;
  * Owner: builder 2.
  *
  * Public route (`permission_callback` `__return_true`): the signature is the authentication. Verifies the raw body
- * (`$request->get_body()`) with `\Routable\Webhook::constructEvent()` against the saved signing secret
+ * (`$request->get_body()`) with `\Routable\Woo\Vendor\Routable\Webhook::constructEvent()` against the saved signing secret
  * (400 `invalid_signature` when it fails, the body isn't an event, or no secret is saved; never says why), then
  * hands the event to {@see \Routable\Woo\Webhooks\EventHandler::handle()} and answers 200 `{received: true}`. An
  * event whose livemode differs from the connection's is acknowledged and ignored. When the API can't be reached to

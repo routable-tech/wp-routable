@@ -1,6 +1,6 @@
 <?php
 /**
- * PSR-4 autoloader for the plugin's classes and its copy of the PHP SDK: no Composer at runtime.
+ * PSR-4 autoloader for the plugin's classes and its prefixed copy of the PHP SDK: no Composer at runtime.
  *
  * @package Routable\Woo
  */
@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Routable\Woo;
 
 /**
- * Maps namespace prefixes to directories. The longest matching prefix owns a class: a class under
- * `Routable\Woo\` is looked for in src/ only, never in the SDK's directory.
+ * Maps namespace prefixes to directories. The longest matching prefix owns a class: in the plugin's map, a class under
+ * `Routable\Woo\Vendor\Routable\` is looked for in the SDK's directory only, and the rest of `Routable\Woo\` in src/ only.
  */
 final class Autoloader {
 
@@ -64,25 +64,52 @@ final class Autoloader {
 	}
 
 	/**
+	 * The plugin's own map: its classes in src/, and the PHP SDK only as Strauss's copy in vendor-prefixed/, under
+	 * Routable\Woo\Vendor\. The SDK's own names (Routable\…) are never loaded from here, so another plugin's copy of
+	 * the SDK, at another version, can't take the place of ours or be taken by it.
+	 *
+	 * @param string $root The plugin's directory.
+	 */
+	public static function plugin( string $root ): self {
+		$root = rtrim( $root, '/\\' );
+
+		return new self(
+			array(
+				'Routable\\Woo\\'                   => $root . '/src',
+				'Routable\\Woo\\Vendor\\Routable\\' => $root . '/vendor-prefixed/routable/routable-php/src',
+			)
+		);
+	}
+
+	/**
+	 * The file a class would be in: under the longest prefix it starts with, whether or not the file exists.
+	 *
+	 * @param string $class_name Fully qualified class name.
+	 * @return string|null Null when no prefix owns the class.
+	 */
+	public function file( string $class_name ): ?string {
+		foreach ( $this->map as $prefix => $dir ) {
+			if ( str_starts_with( $class_name, $prefix ) ) {
+				return $dir . '/' . str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php';
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Loads a class if it's under one of the prefixes and its file exists.
 	 *
 	 * @param string $class_name Fully qualified class name.
 	 * @return bool Whether a file was loaded.
 	 */
 	public function load( string $class_name ): bool {
-		foreach ( $this->map as $prefix => $dir ) {
-			if ( ! str_starts_with( $class_name, $prefix ) ) {
-				continue;
-			}
-			$file = $dir . '/' . str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php';
-			if ( ! is_file( $file ) ) {
-				return false;
-			}
-			require_once $file;
-
-			return true;
+		$file = $this->file( $class_name );
+		if ( null === $file || ! is_file( $file ) ) {
+			return false;
 		}
+		require_once $file;
 
-		return false;
+		return true;
 	}
 }

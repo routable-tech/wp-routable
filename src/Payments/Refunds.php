@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Payments;
 
-use Routable\Enum\RefundStatus;
-use Routable\Exception\ApiException;
-use Routable\Exception\RoutableException;
-use Routable\Resource\Refund;
+use Routable\Woo\Vendor\Routable\Enum\RefundStatus;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Resource\Refund;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Settings\Options;

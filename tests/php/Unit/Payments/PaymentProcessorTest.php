@@ -125,13 +125,13 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	/**
 	 * The create requests sent.
 	 *
-	 * @return list<\Routable\Http\Request>
+	 * @return list<\Routable\Woo\Vendor\Routable\Http\Request>
 	 */
 	private function creates(): array {
 		return array_values(
 			array_filter(
 				$this->api->requests,
-				static fn ( \Routable\Http\Request $r ): bool => 'POST' === $r->method && str_ends_with( $r->url, '/v1/payments' )
+				static fn ( \Routable\Woo\Vendor\Routable\Http\Request $r ): bool => 'POST' === $r->method && str_ends_with( $r->url, '/v1/payments' )
 			)
 		);
 	}
@@ -139,10 +139,10 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	/**
 	 * A request's JSON body.
 	 *
-	 * @param \Routable\Http\Request $request The request.
+	 * @param \Routable\Woo\Vendor\Routable\Http\Request $request The request.
 	 * @return array<string, mixed>
 	 */
-	private static function body( \Routable\Http\Request $request ): array {
+	private static function body( \Routable\Woo\Vendor\Routable\Http\Request $request ): array {
 		$body = json_decode( (string) $request->body, true );
 
 		return is_array( $body ) ? $body : array();
@@ -857,7 +857,7 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	 * @return list<mixed>
 	 */
 	private function customers_sent(): array {
-		return array_map( static fn ( \Routable\Http\Request $r ) => self::body( $r )['customer'] ?? null, $this->creates() );
+		return array_map( static fn ( \Routable\Woo\Vendor\Routable\Http\Request $r ) => self::body( $r )['customer'] ?? null, $this->creates() );
 	}
 
 	/**
@@ -867,7 +867,7 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	 */
 	private function keys_sent(): array {
 		return array_map(
-			static fn ( \Routable\Http\Request $r ): string => (string) ( array_change_key_case( $r->headers, CASE_LOWER )['idempotency-key'] ?? '' ),
+			static fn ( \Routable\Woo\Vendor\Routable\Http\Request $r ): string => (string) ( array_change_key_case( $r->headers, CASE_LOWER )['idempotency-key'] ?? '' ),
 			$this->creates()
 		);
 	}

@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Api;
 
-use Routable\Exception\InvalidArgumentException;
-use Routable\Http\HttpClient;
-use Routable\RoutableClient;
+use Routable\Woo\Vendor\Routable\Exception\InvalidArgumentException;
+use Routable\Woo\Vendor\Routable\Http\HttpClient;
+use Routable\Woo\Vendor\Routable\RoutableClient;
 use Routable\Woo\Settings\Endpoint;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Support\ApiLogger;
@@ -70,7 +70,7 @@ final class ClientFactory {
 	 *
 	 * @param string $origin     A normalised endpoint origin.
 	 * @param string $secret_key The secret key.
-	 * @throws \Routable\Exception\InvalidArgumentException The SDK refused the options.
+	 * @throws \Routable\Woo\Vendor\Routable\Exception\InvalidArgumentException The SDK refused the options.
 	 */
 	public function client_for( string $origin, #[\SensitiveParameter] string $secret_key ): RoutableClient {
 		return $this->build( $origin, $secret_key, self::TIMEOUT, self::MAX_RETRIES );
@@ -81,7 +81,7 @@ final class ClientFactory {
 	 * merchant's request mustn't wait on.
 	 *
 	 * @throws NotConnectedException No saved connection.
-	 * @throws \Routable\Exception\InvalidArgumentException The SDK refused the options.
+	 * @throws \Routable\Woo\Vendor\Routable\Exception\InvalidArgumentException The SDK refused the options.
 	 */
 	public function one_try_client(): RoutableClient {
 		$this->check_connected();
@@ -96,7 +96,7 @@ final class ClientFactory {
 	 * @param string $secret_key The secret key.
 	 * @param int    $timeout    Whole-request timeout, in seconds.
 	 * @param int    $retries    How many retries.
-	 * @throws \Routable\Exception\InvalidArgumentException The SDK refused the options.
+	 * @throws \Routable\Woo\Vendor\Routable\Exception\InvalidArgumentException The SDK refused the options.
 	 */
 	private function build( string $origin, #[\SensitiveParameter] string $secret_key, int $timeout, int $retries ): RoutableClient {
 		$options = array(

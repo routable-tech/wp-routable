@@ -10,10 +10,10 @@ declare(strict_types=1);
 namespace Routable\Woo\Tests\Unit\Payments;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Routable\Exception\ApiException;
-use Routable\Exception\InvalidRequestException;
-use Routable\Exception\NotFoundException;
-use Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\InvalidRequestException;
+use Routable\Woo\Vendor\Routable\Exception\NotFoundException;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
 use Routable\Woo\Payments\Customers;
 use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Settings\Options;
@@ -277,7 +277,7 @@ final class CustomersTest extends PaymentsTestCase {
 	/**
 	 * Which failures are about the customer.
 	 *
-	 * @return array<string, array{0: array<string, mixed>|null, 1: \Routable\Exception\RoutableException, 2: bool}>
+	 * @return array<string, array{0: array<string, mixed>|null, 1: \Routable\Woo\Vendor\Routable\Exception\RoutableException, 2: bool}>
 	 */
 	public static function refusals(): array {
 		$sent = array( 'id' => self::ID );
@@ -299,11 +299,11 @@ final class CustomersTest extends PaymentsTestCase {
 	 * Which failures are about the customer.
 	 *
 	 * @param array<string, mixed>|null                  $sent What was sent.
-	 * @param \Routable\Exception\RoutableException      $e    The failure.
+	 * @param \Routable\Woo\Vendor\Routable\Exception\RoutableException      $e    The failure.
 	 * @param bool                                       $want Whether it's about the customer.
 	 */
 	#[DataProvider( 'refusals' )]
-	public function testIsRefusal( ?array $sent, \Routable\Exception\RoutableException $e, bool $want ): void {
+	public function testIsRefusal( ?array $sent, \Routable\Woo\Vendor\Routable\Exception\RoutableException $e, bool $want ): void {
 		$this->assertSame( $want, ( new Customers( $this->options() ) )->is_refusal( $sent, $e ) );
 	}
 

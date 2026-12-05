@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Payments;
 
-use Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
 
 /**
  * Tells {@see PaymentProcessor::inline()} to send the payment again with another customer. Never leaves it.

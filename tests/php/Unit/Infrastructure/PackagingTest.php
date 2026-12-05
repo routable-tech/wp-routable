@@ -41,11 +41,13 @@ final class PackagingTest extends TestCase {
 	 */
 	public static function sharedHeaders(): array {
 		return array(
-			'WordPress' => array( 'Requires at least', 'Requires at least' ),
-			'PHP'       => array( 'Requires PHP', 'Requires PHP' ),
-			'Woo min'   => array( 'WC requires at least', 'WC requires at least' ),
-			'Woo max'   => array( 'WC tested up to', 'WC tested up to' ),
-			'Version'   => array( 'Stable tag', 'Version' ),
+			'WordPress'    => array( 'Requires at least', 'Requires at least' ),
+			'PHP'          => array( 'Requires PHP', 'Requires PHP' ),
+			'Woo min'      => array( 'WC requires at least', 'WC requires at least' ),
+			'Woo max'      => array( 'WC tested up to', 'WC tested up to' ),
+			'Version'      => array( 'Stable tag', 'Version' ),
+			'License'      => array( 'License', 'License' ),
+			'Licence link' => array( 'License URI', 'License URI' ),
 		);
 	}
 
@@ -57,6 +59,31 @@ final class PackagingTest extends TestCase {
 		$this->assertArrayHasKey( $readme_key, $readme );
 		$this->assertArrayHasKey( $plugin_key, $plugin );
 		$this->assertSame( $plugin[ $plugin_key ], $readme[ $readme_key ] );
+	}
+
+	/**
+	 * The licence, GPLv2 or later as WordPress's own, the same wherever it's named.
+	 *
+	 * @return array<string, array{callable(): mixed, string}>
+	 */
+	public static function licences(): array {
+		return array(
+			'plugin header'              => array( static fn (): mixed => self::headers( self::read( 'wp-routable.php' ) )['License'] ?? null, 'GPLv2 or later' ),
+			'plugin header link'         => array( static fn (): mixed => self::headers( self::read( 'wp-routable.php' ) )['License URI'] ?? null, 'https://www.gnu.org/licenses/gpl-2.0.html' ),
+			'readme.txt'                 => array( static fn (): mixed => self::headers( self::read( 'readme.txt' ) )['License'] ?? null, 'GPLv2 or later' ),
+			'readme.txt link'            => array( static fn (): mixed => self::headers( self::read( 'readme.txt' ) )['License URI'] ?? null, 'https://www.gnu.org/licenses/gpl-2.0.html' ),
+			'composer.json'              => array( static fn (): mixed => json_decode( self::read( 'composer.json' ), true )['license'] ?? null, 'GPL-2.0-or-later' ),
+			'package.json'               => array( static fn (): mixed => json_decode( self::read( 'package.json' ), true )['license'] ?? null, 'GPL-2.0-or-later' ),
+			'LICENSE is gnu.org\'s text' => array( static fn (): mixed => hash_file( 'sha256', self::ROOT . '/LICENSE' ), 'edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6' ),
+		);
+	}
+
+	/**
+	 * @param callable(): mixed $value Where it's named.
+	 */
+	#[DataProvider( 'licences' )]
+	public function testTheLicenceIsGplv2OrLater( callable $value, string $want ): void {
+		$this->assertSame( $want, $value() );
 	}
 
 	public function testTheVersionConstantMatchesTheHeader(): void {

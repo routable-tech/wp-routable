@@ -1,13 +1,16 @@
 {
     "name": "routable/wp-routable",
-    "description": "Routable payments for WooCommerce. Composer is for development tools only: the plugin loads its own classes and its copy of the PHP SDK with its own autoloader.",
+    "description": "Routable payments for WooCommerce. Composer installs the PHP SDK, and Strauss copies it into vendor-prefixed/ under the Routable\\Woo\\Vendor\\ namespace, which is the only copy the plugin ships and loads.",
     "type": "wordpress-plugin",
     "homepage": "https://docs.routable.tech",
+    "license": "GPL-2.0-or-later",
     "require": {
-        "php": ">=8.2"
+        "php": ">=8.2",
+        "routable/routable-php": "^0.1"
     },
     "require-dev": {
         "brain/monkey": "^2.6",
+        "brianhenryie/strauss": "^0.32.0",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
         "mockery/mockery": "^1.6",
         "php-stubs/woocommerce-stubs": "^9.0 || ^10.0",
@@ -25,7 +28,8 @@
         "psr-4": {
             "Routable\\Woo\\": "src/",
             "Routable\\Woo\\Tests\\": "tests/php/",
-            "Routable\\": "lib/routable-php/src/"
+            "Routable\\Woo\\Tools\\": "tools/",
+            "Routable\\Woo\\Vendor\\Routable\\": "vendor-prefixed/routable/routable-php/src/"
         }
     },
     "config": {
@@ -38,9 +42,31 @@
             "phpstan/extension-installer": true
         }
     },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor-prefixed",
+            "namespace_prefix": "Routable\\Woo\\Vendor\\",
+            "classmap_prefix": "Routable_Woo_Vendor_",
+            "constant_prefix": "ROUTABLE_WOO_VENDOR_",
+            "packages": [
+                "routable/routable-php"
+            ],
+            "update_call_sites": false,
+            "delete_vendor_packages": true,
+            "include_modified_date": false,
+            "include_author": false
+        }
+    },
     "minimum-stability": "stable",
     "prefer-stable": true,
     "scripts": {
+        "prefix-sdk": "strauss",
+        "post-install-cmd": [
+            "@prefix-sdk"
+        ],
+        "post-update-cmd": [
+            "@prefix-sdk"
+        ],
         "test": "phpunit",
         "stan": "phpstan analyse --no-progress --memory-limit=1G",
         "cs": "phpcs",
@@ -50,10 +76,11 @@
             "@stan",
             "@test"
         ],
-        "i18n:pot": "wp i18n make-pot . languages/wp-routable.pot --slug=wp-routable --domain=wp-routable --file-comment= --exclude=vendor,node_modules,lib,tests,assets,docs,.phpunit.cache",
+        "i18n:pot": "wp i18n make-pot . languages/wp-routable.pot --slug=wp-routable --domain=wp-routable --file-comment= --exclude=vendor,vendor-prefixed,node_modules,tests,tools,assets,docs,.phpunit.cache",
         "i18n:json": "wp i18n make-json languages --no-purge"
     },
     "scripts-descriptions": {
+        "prefix-sdk": "Copy the PHP SDK into vendor-prefixed/ under Routable\\Woo\\Vendor\\ (runs after every install and update).",
         "test": "Run the PHPUnit suite (WordPress and WooCommerce mocked).",
         "stan": "Run PHPStan with the WordPress and WooCommerce stubs.",
         "cs": "Check WordPress Coding Standards without changing files.",

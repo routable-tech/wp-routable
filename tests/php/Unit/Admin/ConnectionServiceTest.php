@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Routable\Woo\Tests\Unit\Admin;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
 use Routable\Woo\Admin\ConnectionException;
 use Routable\Woo\Admin\ConnectionService;
 use Routable\Woo\Api\ClientFactory;

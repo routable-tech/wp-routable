@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Api;
 
-use Routable\Exception\RoutableException;
-use Routable\RoutableClient;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\RoutableClient;
 
 /**
  * The one place that knows how the account is fetched: `$client->account->retrieve()` mapped to

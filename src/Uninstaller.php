@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Routable\Woo;
 
-use Routable\Http\HttpClient;
+use Routable\Woo\Vendor\Routable\Http\HttpClient;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Payments\Customers;
 use Routable\Woo\Settings\Options;

@@ -8,6 +8,8 @@
  * Requires PHP:         8.2
  * Requires Plugins:     woocommerce
  * Author:               Routable
+ * License:              GPLv2 or later
+ * License URI:          https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:          wp-routable
  * Domain Path:          /languages
  * WC requires at least: 8.5
@@ -22,11 +24,6 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/src/Autoloader.php';
 
-( new \Routable\Woo\Autoloader(
-	array(
-		'Routable\\Woo\\' => __DIR__ . '/src',
-		'Routable\\'      => __DIR__ . '/lib/routable-php/src',
-	)
-) )->register();
+\Routable\Woo\Autoloader::plugin( __DIR__ )->register();
 
 \Routable\Woo\Plugin::boot( __FILE__ );

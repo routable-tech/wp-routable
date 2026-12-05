@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Routable\Woo\Tests\Unit\Support;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Routable\Log\LogEvent;
-use Routable\Log\LogEventType;
+use Routable\Woo\Vendor\Routable\Log\LogEvent;
+use Routable\Woo\Vendor\Routable\Log\LogEventType;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Support\ApiLogger;
 use Routable\Woo\Support\LogContext;
@@ -112,7 +112,7 @@ final class ApiLoggingTest extends PaymentsTestCase {
 				'idem_key_1'
 			);
 			$this->fail( 'It should throw.' );
-		} catch ( \Routable\Exception\RoutableException $e ) {
+		} catch ( \Routable\Woo\Vendor\Routable\Exception\RoutableException $e ) {
 			$this->assertSame( 402, $e->httpStatus ?? null );
 		}
 
@@ -131,7 +131,7 @@ final class ApiLoggingTest extends PaymentsTestCase {
 		try {
 			$this->clients( $this->switched() )->account_for( self::ENDPOINT, 'sk_test_new' )->retrieve();
 			$this->fail( 'It should throw.' );
-		} catch ( \Routable\Exception\RoutableException $e ) {
+		} catch ( \Routable\Woo\Vendor\Routable\Exception\RoutableException $e ) {
 			$this->assertStringContainsString( 'event=api_error method=GET path=/v1/account status=401', $this->log_text() );
 		}
 	}
@@ -142,7 +142,7 @@ final class ApiLoggingTest extends PaymentsTestCase {
 		try {
 			$this->retrieve( $this->switched() );
 			$this->fail( 'It should throw.' );
-		} catch ( \Routable\Exception\TransportException $e ) {
+		} catch ( \Routable\Woo\Vendor\Routable\Exception\TransportException $e ) {
 			$this->assertStringContainsString( 'error_type=transport_error', $this->log_text() );
 		}
 
@@ -224,7 +224,7 @@ final class ApiLoggingTest extends PaymentsTestCase {
 			try {
 				$this->retrieve( $this->switched( $on ) );
 				$this->fail( 'It should throw.' );
-			} catch ( \Routable\Exception\RoutableException $e ) {
+			} catch ( \Routable\Woo\Vendor\Routable\Exception\RoutableException $e ) {
 				$this->assertSame( $has_body, str_contains( $this->log_text(), ' body=' ) );
 				$this->assertStringNotContainsString( 'Raw API message', $this->log_text() );
 			}
@@ -318,8 +318,8 @@ final class ApiLoggingTest extends PaymentsTestCase {
 		for ( $call = 0; $call < 4; $call++ ) {
 			try {
 				$client->payments->create( $params, 'idem_key_' . $call );
-			} catch ( \Routable\Exception\RoutableException $e ) {
-				$this->assertInstanceOf( \Routable\Exception\RoutableException::class, $e );
+			} catch ( \Routable\Woo\Vendor\Routable\Exception\RoutableException $e ) {
+				$this->assertInstanceOf( \Routable\Woo\Vendor\Routable\Exception\RoutableException::class, $e );
 			}
 		}
 

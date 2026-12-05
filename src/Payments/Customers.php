@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Payments;
 
-use Routable\Exception\ApiException;
-use Routable\Exception\RoutableException;
-use Routable\Resource\Payment;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Resource\Payment;
 use Routable\Woo\Settings\Options;
 
 /**

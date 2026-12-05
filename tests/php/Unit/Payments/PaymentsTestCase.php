@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Routable\Woo\Tests\Unit\Payments;
 
 use Brain\Monkey\Functions;
-use Routable\Resource\Payment;
-use Routable\Resource\Refund;
+use Routable\Woo\Vendor\Routable\Resource\Payment;
+use Routable\Woo\Vendor\Routable\Resource\Refund;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Settings\Options;

@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Tests\Unit\Api;
 
-use Routable\Exception\AuthenticationException;
-use Routable\Exception\NotFoundException;
-use Routable\RoutableClient;
+use Routable\Woo\Vendor\Routable\Exception\AuthenticationException;
+use Routable\Woo\Vendor\Routable\Exception\NotFoundException;
+use Routable\Woo\Vendor\Routable\RoutableClient;
 use Routable\Woo\Api\Account;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Settings\Options;

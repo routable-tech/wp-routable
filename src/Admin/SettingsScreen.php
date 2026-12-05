@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Admin;
 
-use Routable\Exception\RoutableException;
-use Routable\Resource\WebhookEndpoint;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Resource\WebhookEndpoint;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Gateway\Gateway;
 use Routable\Woo\Plugin;

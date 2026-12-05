@@ -1,0 +1,143 @@
+# The plugin's checks, side by side, on every push and pull request (and for each release, called by release.yml on
+# the commit being released): the PHP tests on every supported PHP, PHPStan, coding standards, composer.json and the
+# audits, the JS lint and tests, and the zip: built once, checked, then installed on a real WordPress with WooCommerce,
+# the oldest versions the plugin supports and the latest. The zip CI tested is the one a release publishes.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its older run. Called by a release, the group is the release's own.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.3", "8.4", "8.5"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, json, zip
+          coverage: none
+      - uses: ramsey/composer-install@v3 # runs Strauss, which writes vendor-prefixed/
+      - run: composer test
+
+  phpstan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - run: composer stan
+
+  code-style:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - run: composer cs
+
+  composer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+      - run: composer validate --strict --no-check-version
+      - uses: ramsey/composer-install@v3
+      - run: composer audit --locked
+
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint:js
+      - run: npm run lint:css
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  # The zip as merchants get it, built on the lowest PHP the plugin supports.
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: zip
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run plugin-zip
+      - run: php tools/zip-check.php wp-routable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wp-routable-zip
+          path: wp-routable.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    name: smoke (WordPress ${{ matrix.wp }}, WooCommerce ${{ matrix.wc }}, PHP ${{ matrix.php }})
+    needs: zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest the plugin header allows (Requires at least, WC requires at least, Requires PHP).
+          - { wp: "6.5", wc: "8.5.0", php: "8.2" }
+          - { wp: latest, wc: latest, php: "8.5" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, sqlite3, zip, curl
+          coverage: none
+      - uses: actions/download-artifact@v4
+        with:
+          name: wp-routable-zip
+      - run: sh tools/wp-smoke.sh wp-routable.zip
+        env:
+          WP_VERSION: ${{ matrix.wp }}
+          WC_VERSION: ${{ matrix.wc != 'latest' && matrix.wc || '' }}

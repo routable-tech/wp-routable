@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Webhooks;
 
-use Routable\Exception\RoutableException;
-use Routable\Log\LogSanitizer;
-use Routable\Resource\Event;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Log\LogSanitizer;
+use Routable\Woo\Vendor\Routable\Resource\Event;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Payments\OrderBusyException;
 use Routable\Woo\Payments\OrderMeta;

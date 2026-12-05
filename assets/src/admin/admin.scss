@@ -111,8 +111,8 @@
 	}
 }
 
-// One under the other. WordPress lays out `.form-table td fieldset label` side by side, its margin !important, so this
-// has to outrank it.
+// One under the other. WordPress lays out `.form-table td fieldset label`
+// side by side, its margin !important, so this has to outrank it.
 .routable-logo-picker .routable-logo-picker__category .routable-logo-picker__option {
 	display: flex;
 	align-items: center;

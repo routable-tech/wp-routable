@@ -1,14 +1,15 @@
 # wp-routable
 
 The Routable plugin for WooCommerce. Slug and text domain `wp-routable`, gateway ID `routable`. PHP 8.2+,
-WordPress 6.5+, WooCommerce 8.5+, HPOS and the Checkout block supported.
+WordPress 6.5+, WooCommerce 8.5+, HPOS and the Checkout block supported. Licence: GPLv2 or later, as WordPress's own
+([`LICENSE`](LICENSE)); the PHP SDK it ships is Apache-2.0, its licence beside it in the zip.
 
 - Store-facing description: [`readme.txt`](readme.txt) (the WordPress.org format).
 - Layout, classes, options, order meta, REST routes, hooks and ownership: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Requirements
 
-- PHP 8.2+ with Composer 2, for the dev tools only (the plugin itself needs no Composer at runtime).
+- PHP 8.2+ with Composer 2. The plugin needs no Composer at runtime: Composer installs the PHP SDK and the dev tools.
 - Node 20+ and npm.
 
 ## Setup
@@ -19,10 +20,19 @@ npm install
 npm run build
 ```
 
-The plugin loads its own classes and its copy of the PHP SDK (`lib/routable-php/`, a plain copy of `_sdks/php`) with
-its own autoloader. Composer's dev autoloader maps `Routable\` to the same copy, so tests and PHPStan run against
-what ships. To update it, copy `_sdks/php/src`, `README.md` and `CHANGELOG.md` into `lib/routable-php/` again (never
-its `vendor/` or `tests/`).
+## The PHP SDK
+
+The SDK is `routable/routable-php` from Packagist (`require` in `composer.json`, its version in `composer.lock`).
+After every `composer install` and `composer update`, Strauss copies it into `vendor-prefixed/routable/routable-php/`
+(git-ignored) with its namespace moved under `Routable\Woo\Vendor\`: `Routable\RoutableClient` becomes
+`Routable\Woo\Vendor\Routable\RoutableClient`. That copy is the only one the plugin uses, ships and loads, so another
+plugin's copy of the SDK, at any version, can't take its place on a store.
+
+- Name the SDK only by its prefixed names. `PrefixedSdkTest` fails on any unprefixed name in the plugin or its
+  tests, and the tests run without Strauss's development aliases, so an unprefixed name fails there too.
+- A new SDK version arrives as a Dependabot pull request. Updating by hand: `composer update routable/routable-php`.
+- `Autoloader::plugin()` is the runtime map: `Routable\Woo\Vendor\Routable\` to the SDK copy, the rest of
+  `Routable\Woo\` to `src/`. Composer's dev autoloader maps the same, so tests and PHPStan run against what ships.
 
 ## Commands
 
@@ -39,8 +49,14 @@ its `vendor/` or `tests/`).
 | `npm run i18n` | Build, then `languages/wp-routable.pot` from the PHP, templates and built JS |
 | `composer i18n:json` | Script translation JSON from `languages/*.po` |
 | `npm run plugin-zip` | Build, then `wp-routable.zip` with the runtime files only (`files` in `package.json`) |
+| `php tools/zip-check.php wp-routable.zip` | Only the runtime files and the prefixed SDK, all there, no unprefixed SDK names |
+| `tools/wp-smoke.sh wp-routable.zip` | Installs the zip on a real WordPress with WooCommerce (SQLite, downloaded to a temporary folder) and checks it there; `WP_VERSION` and `WC_VERSION` pick the versions |
+| `php tools/release-check.php X.Y.Z notes.md tags.txt` | The release workflow's gate (below); `tags.txt` is the output of `git tag --list` |
 
-CI: `composer install && composer check`, then `npm ci && npm run build && npm test && npm run lint:js`.
+CI (`.github/workflows/ci.yml`, on every push and pull request), side by side: the PHP tests on PHP 8.2 to 8.5,
+PHPStan, coding standards, `composer validate` and audit, the JS lint, tests and audit, and the zip: built once on PHP
+8.2, checked, then installed on WordPress 6.5 with WooCommerce 8.5 on PHP 8.2 (the oldest the header allows) and on
+the latest of each on PHP 8.5.
 
 ## Tests
 
@@ -94,10 +110,10 @@ API error. trace=<id> order_id=123 payment_id=<id> event=api_error method=POST p
 - `webhook_outcome` has `outcome=applied|ignored|retried` and, when not applied, a `reason`. `ignored` means the order
   stayed as it was, for example `reason=not_this_order` or `reason=not_succeeded`.
 
-Cleaning is done twice. `Routable\Log\LogSanitizer` keeps only allowlisted fields, in the SDK and again in
-`Logger`, which also drops context keys named like a secret, card or customer field, and redacts anything shaped like a
-key, token, card number, URL, email or IP address. Never put a body in a line's context: it would be dropped.
-Bodies longer than 4000 characters are cut.
+Cleaning is done twice. The SDK's `LogSanitizer` (`Routable\Woo\Vendor\Routable\Log\LogSanitizer`) keeps only
+allowlisted fields, in the SDK and again in `Logger`, which also drops context keys named like a secret, card or
+customer field, and redacts anything shaped like a key, token, card number, URL, email or IP address. Never put a body
+in a line's context: it would be dropped. Bodies longer than 4000 characters are cut.
 
 Retention is WooCommerce's: no clean-up of ours. WooCommerce's scheduled clean-up removes logs older than its retention
 period (30 days by default). 8.6 and later have a setting for it (`woocommerce_logs_retention_period_days`), which the
@@ -111,7 +127,11 @@ Every string uses the `wp-routable` text domain. After changing strings: `npm ru
 
 ## Release
 
-1. Bump the version in `wp-routable.php` (header), `Plugin::VERSION`, `readme.txt` (`Stable tag`, changelog,
-   upgrade notice) and `package.json`. `PackagingTest` fails until they all agree.
-2. `composer check && npm run build && npm test`.
-3. `npm run i18n`, then `npm run plugin-zip`.
+Only from GitHub: Actions → Release → Run workflow, on master, with the version (`X.Y.Z`, no `v`).
+
+1. First merge a commit that bumps the version in `wp-routable.php` (header), `Plugin::VERSION`, `package.json` and
+   `readme.txt` (`Stable tag`, a `= X.Y.Z =` changelog section, and the upgrade notice). `PackagingTest` fails until
+   they all agree. Run `npm run i18n` first if strings changed.
+2. The workflow checks the version (new, above the last release, the same in all four places, with its changelog
+   section), runs all of CI on that commit, then tags `vX.Y.Z` there and publishes the GitHub release: the changelog
+   section as its notes, and the zip CI built and installed as `wp-routable.zip`.

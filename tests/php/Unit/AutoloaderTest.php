@@ -83,4 +83,69 @@ final class AutoloaderTest extends TestCase {
 
 		$this->assertCount( $before, spl_autoload_functions() );
 	}
+
+	/**
+	 * Where the plugin's own map looks for each class (null: not the plugin's to load).
+	 *
+	 * @return array<string, array{string, string|null}>
+	 */
+	public static function pluginClasses(): array {
+		return array(
+			'plugin class'              => array( 'Routable\\Woo\\Plugin', 'src/Plugin.php' ),
+			'nested plugin class'       => array( 'Routable\\Woo\\Gateway\\Gateway', 'src/Gateway/Gateway.php' ),
+			'prefixed SDK class'        => array( 'Routable\\Woo\\Vendor\\Routable\\RoutableClient', 'vendor-prefixed/routable/routable-php/src/RoutableClient.php' ),
+			'nested prefixed SDK class' => array( 'Routable\\Woo\\Vendor\\Routable\\Exception\\ApiException', 'vendor-prefixed/routable/routable-php/src/Exception/ApiException.php' ),
+			'unprefixed SDK class'      => array( 'Routable\\RoutableClient', null ),
+			'another vendor'            => array( 'Acme\\Thing', null ),
+		);
+	}
+
+	#[DataProvider( 'pluginClasses' )]
+	public function testThePluginMapFindsItsClassesAndThePrefixedSdkOnly( string $class_name, ?string $file ): void {
+		$root = '/plugins/wp-routable';
+
+		$this->assertSame( null === $file ? null : $root . '/' . $file, Autoloader::plugin( $root )->file( $class_name ) );
+	}
+
+	public function testThePluginMapIgnoresATrailingSlash(): void {
+		$this->assertSame(
+			'/plugins/wp-routable/src/Plugin.php',
+			Autoloader::plugin( '/plugins/wp-routable/' )->file( 'Routable\\Woo\\Plugin' )
+		);
+	}
+
+	public function testThePluginMapLoadsThePrefixedSdkThisCheckoutInstalled(): void {
+		$root = dirname( __DIR__, 3 );
+		$file = Autoloader::plugin( $root )->file( 'Routable\\Woo\\Vendor\\Routable\\RoutableClient' );
+
+		$this->assertNotNull( $file );
+		$this->assertFileExists( $file, 'composer install runs Strauss, which writes vendor-prefixed/' );
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function entryPoints(): array {
+		return array(
+			'plugin file' => array( 'wp-routable.php' ),
+			'uninstall'   => array( 'uninstall.php' ),
+		);
+	}
+
+	#[DataProvider( 'entryPoints' )]
+	public function testEntryPointsRegisterThePluginMap( string $file ): void {
+		$source = (string) file_get_contents( dirname( __DIR__, 3 ) . '/' . $file );
+
+		$this->assertStringContainsString( 'Autoloader::plugin( __DIR__ )->register();', $source );
+		$this->assertStringNotContainsString( 'lib/', $source );
+	}
+
+	public function testFileIsThePathUnderTheLongestPrefixWhetherOrNotItExists(): void {
+		$loader = $this->loader();
+
+		$this->assertSame( self::FIXTURES . '/woo/Sample.php', $loader->file( 'RoutableFixture\\Woo\\Sample' ) );
+		$this->assertSame( self::FIXTURES . '/woo/OnlyInSdk.php', $loader->file( 'RoutableFixture\\Woo\\OnlyInSdk' ) );
+		$this->assertSame( self::FIXTURES . '/sdk/Nested/Thing.php', $loader->file( 'RoutableFixture\\Nested\\Thing' ) );
+		$this->assertNull( $loader->file( 'RoutableFixtureX\\Thing' ) );
+	}
 }

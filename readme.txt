@@ -6,6 +6,8 @@ Requires PHP: 8.2
 Stable tag: 0.1.0
 WC requires at least: 8.5
 WC tested up to: 10.3
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Take card payments in WooCommerce with Routable: a hosted payment page, or inline right on your checkout.
 

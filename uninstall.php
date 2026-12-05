@@ -11,11 +11,6 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 require_once __DIR__ . '/src/Autoloader.php';
 
-( new \Routable\Woo\Autoloader(
-	array(
-		'Routable\\Woo\\' => __DIR__ . '/src',
-		'Routable\\'      => __DIR__ . '/lib/routable-php/src',
-	)
-) )->register();
+\Routable\Woo\Autoloader::plugin( __DIR__ )->register();
 
 \Routable\Woo\Uninstaller::run();

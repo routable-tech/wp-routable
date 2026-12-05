@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Admin;
 
-use Routable\Exception\ApiException;
-use Routable\Exception\RoutableException;
-use Routable\Exception\TransportException;
+use Routable\Woo\Vendor\Routable\Exception\ApiException;
+use Routable\Woo\Vendor\Routable\Exception\RoutableException;
+use Routable\Woo\Vendor\Routable\Exception\TransportException;
 use Routable\Woo\Api\AccountInfo;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Api\NotConnectedException;

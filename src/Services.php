@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Routable\Woo;
 
-use Routable\Http\HttpClient;
+use Routable\Woo\Vendor\Routable\Http\HttpClient;
 use Routable\Woo\Admin\ConnectionService;
 use Routable\Woo\Admin\PluginsPage;
 use Routable\Woo\Admin\SettingsScreen;
