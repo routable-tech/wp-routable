@@ -14,6 +14,7 @@ use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Gateway\Gateway;
+use Routable\Woo\Gateway\MethodGateway;
 use Routable\Woo\Plugin;
 use Routable\Woo\Tests\TestCase;
 
@@ -112,10 +113,23 @@ final class PluginTest extends TestCase {
 		}
 	}
 
-	public function testAddGatewayAppendsTheGatewayClass(): void {
+	public function testAddGatewayAppendsTheGatewayClassAndEveryMethodsGateway(): void {
+		Functions\stubTranslationFunctions();
+		Functions\when( 'get_option' )->justReturn( false );
+
 		$gateways = $this->boot()->add_gateway( array( 'WC_Gateway_BACS' ) );
 
-		$this->assertSame( array( 'WC_Gateway_BACS', Gateway::class ), $gateways );
+		$this->assertSame( array( 'WC_Gateway_BACS', Gateway::class ), array_slice( $gateways, 0, 2 ) );
+		$methods = array_slice( $gateways, 2 );
+		$this->assertContainsOnlyInstancesOf( MethodGateway::class, $methods );
+		$this->assertSame(
+			array( 'routable_paypal', 'routable_klarna', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly' ),
+			array_map( static fn ( MethodGateway $g ): string => $g->id, $methods ),
+			'always, so their orders can be refunded whatever is shown at checkout now'
+		);
+		foreach ( $methods as $gateway ) {
+			$this->assertFalse( $gateway->is_available(), $gateway->id . ' not at checkout with nothing set up' );
+		}
 	}
 
 	public function testActionLinksPutSettingsFirst(): void {

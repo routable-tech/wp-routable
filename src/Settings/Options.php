@@ -61,6 +61,14 @@ final class Options {
 	public const COLOR_BORDER_DARK         = 'color_border_dark';
 	public const COLOR_DANGER_DARK         = 'color_danger_dark';
 	public const SEND_ITEMS                = 'send_items';
+	public const CHECKOUT_METHODS          = 'checkout_methods';
+	public const METHOD_CARD               = 'method_card';
+	public const METHOD_PAYPAL             = 'method_paypal';
+	public const METHOD_KLARNA             = 'method_klarna';
+	public const METHOD_IDEAL              = 'method_ideal';
+	public const METHOD_BANCONTACT         = 'method_bancontact';
+	public const METHOD_P24                = 'method_p24';
+	public const METHOD_TRUSTLY            = 'method_trustly';
 	public const SAVE_CUSTOMERS            = 'save_customers';
 
 	// Webhooks tab.
@@ -112,6 +120,14 @@ final class Options {
 		self::COLOR_BORDER_DARK         => '',
 		self::COLOR_DANGER_DARK         => '',
 		self::SEND_ITEMS                => 'yes',
+		self::CHECKOUT_METHODS          => 'one',
+		self::METHOD_CARD               => 'no',
+		self::METHOD_PAYPAL             => 'no',
+		self::METHOD_KLARNA             => 'no',
+		self::METHOD_IDEAL              => 'no',
+		self::METHOD_BANCONTACT         => 'no',
+		self::METHOD_P24                => 'no',
+		self::METHOD_TRUSTLY            => 'no',
 		self::SAVE_CUSTOMERS            => 'yes',
 		self::WEBHOOK_ENDPOINT_ID       => '',
 		self::WEBHOOK_SECRET            => '',

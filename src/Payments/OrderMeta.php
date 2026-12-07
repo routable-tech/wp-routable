@@ -33,6 +33,9 @@ final class OrderMeta {
 	/** `redirect` or `inline`: how the current payment was taken. */
 	public const INTEGRATION = '_routable_integration';
 
+	/** What the current hosted payment was made to be paid with (its `payment_method`): a method, `card`, or '' for none. */
+	public const METHOD = '_routable_method';
+
 	/** `yes` / `no`: the payment's livemode. */
 	public const LIVEMODE = '_routable_livemode';
 

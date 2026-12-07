@@ -99,7 +99,7 @@ final class ReturnPage implements Registrable {
 		$key   = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['key'] ) ) : '';
 		$order = wc_get_order( $id );
 		if ( ! $order instanceof \WC_Order
-			|| Plugin::GATEWAY_ID !== $order->get_payment_method()
+			|| ! Plugin::is_gateway( $order->get_payment_method() )
 			|| '' === $key
 			|| ! hash_equals( (string) $order->get_order_key(), $key ) ) {
 			self::not_found();

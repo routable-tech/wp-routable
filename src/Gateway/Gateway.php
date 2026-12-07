@@ -16,6 +16,7 @@ use Routable\Woo\Payments\PaymentException;
 use Routable\Woo\Payments\PaymentProcessor;
 use Routable\Woo\Plugin;
 use Routable\Woo\Services;
+use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\FormFields;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Settings\PaymentLogos;
@@ -113,7 +114,8 @@ class Gateway extends \WC_Payment_Gateway {
 	}
 
 	/**
-	 * Available when enabled, connected, and for inline when a public key is saved.
+	 * Available when enabled, connected, and for inline when a public key is saved; while the shop chooses methods
+	 * ({@see CheckoutMethods}), it's Card, there only when ticked.
 	 *
 	 * @return bool
 	 */
@@ -122,8 +124,19 @@ class Gateway extends \WC_Payment_Gateway {
 			return false;
 		}
 		$options = $this->services()->options();
+		if ( CheckoutMethods::choosing( $options ) && ! CheckoutMethods::is_chosen( $options, CheckoutMethods::CARD ) ) {
+			return false;
+		}
 
 		return $options->is_connected() && ( 'redirect' === $options->integration() || '' !== $options->public_key() );
+	}
+
+	/**
+	 * What a payment through this gateway is made to be paid with (the payment's `payment_method`): card while the shop
+	 * chooses methods, else '' (the payment page offers every way to pay).
+	 */
+	public function checkout_method(): string {
+		return CheckoutMethods::choosing( $this->services()->options() ) ? CheckoutMethods::CARD : '';
 	}
 
 	/**
@@ -157,11 +170,15 @@ class Gateway extends \WC_Payment_Gateway {
 			return array( 'result' => 'failure' );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce (or the Store API its own) before calling.
-		$token = isset( $_POST[ PaymentProcessor::TOKEN_FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ PaymentProcessor::TOKEN_FIELD ] ) ) : '';
+		$method = $this->checkout_method();
+		$token  = '';
+		if ( '' === $method || CheckoutMethods::CARD === $method ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce (or the Store API its own) before calling.
+			$token = isset( $_POST[ PaymentProcessor::TOKEN_FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ PaymentProcessor::TOKEN_FIELD ] ) ) : '';
+		}
 
 		try {
-			return $this->services()->processor()->process( $order, $token );
+			return $this->services()->processor()->process( $order, $token, $method );
 		} catch ( PaymentException $e ) {
 			wc_add_notice( esc_html( $e->getMessage() ), 'error' );
 
@@ -189,7 +206,7 @@ class Gateway extends \WC_Payment_Gateway {
 	/**
 	 * The container.
 	 */
-	private function services(): Services {
+	protected function services(): Services {
 		return Plugin::instance()->services();
 	}
 }

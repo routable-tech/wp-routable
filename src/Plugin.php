@@ -12,8 +12,11 @@ namespace Routable\Woo;
 use Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry;
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use Routable\Woo\Api\AccountCheck;
+use Routable\Woo\Blocks\MethodBlock;
 use Routable\Woo\Blocks\PaymentMethod;
 use Routable\Woo\Gateway\Gateway;
+use Routable\Woo\Gateway\MethodGateway;
+use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\Options;
 
 /**
@@ -28,6 +31,16 @@ final class Plugin {
 
 	/** The gateway's ID in WooCommerce (and the blocks payment method's name). */
 	public const GATEWAY_ID = 'routable';
+
+	/**
+	 * Whether a gateway ID is one of this plugin's: the Routable gateway, or a method's
+	 * ({@see \Routable\Woo\Settings\CheckoutMethods::of_gateway()}). An order paid with any of them is a Routable order.
+	 *
+	 * @param string $id A gateway ID, as an order's payment method.
+	 */
+	public static function is_gateway( string $id ): bool {
+		return self::GATEWAY_ID === $id || null !== CheckoutMethods::of_gateway( $id );
+	}
 
 	/** Set on activation for 60 s: the next admin page load opens the setup wizard. */
 	public const WIZARD_TRANSIENT = 'routable_wizard_redirect';
@@ -187,6 +200,12 @@ final class Plugin {
 	 */
 	public function add_gateway( array $gateways ): array {
 		$gateways[] = Gateway::class;
+		// Every method's, always: an order paid with one is refunded and followed through it, whatever is shown now.
+		foreach ( CheckoutMethods::ids() as $method ) {
+			if ( CheckoutMethods::CARD !== $method ) {
+				$gateways[] = new MethodGateway( $method );
+			}
+		}
 
 		return $gateways;
 	}
@@ -199,6 +218,12 @@ final class Plugin {
 	public function register_blocks( PaymentMethodRegistry $registry ): void {
 		$services = $this->services();
 		$registry->register( new PaymentMethod( $services->options(), $services->assets() ) );
+		// Every method's, active only while it's at checkout (CheckoutMethods::at_checkout()).
+		foreach ( CheckoutMethods::ids() as $method ) {
+			if ( CheckoutMethods::CARD !== $method ) {
+				$registry->register( new MethodBlock( $method, $services->options(), $services->assets() ) );
+			}
+		}
 	}
 
 	/**

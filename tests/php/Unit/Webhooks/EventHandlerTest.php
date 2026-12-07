@@ -78,6 +78,26 @@ final class EventHandlerTest extends PaymentsTestCase {
 		$this->assertSame( 'evt_1', $this->order->get_meta( OrderMeta::HANDLED_EVENTS ) );
 	}
 
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function methodGateways(): iterable {
+		yield 'PayPal' => array( 'routable_paypal' );
+		yield 'Klarna' => array( 'routable_klarna' );
+		yield 'Trustly' => array( 'routable_trustly' );
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'methodGateways' )]
+	public function testAnOrderPaidThroughAMethodsGatewayIsARoutableOrder( string $gateway ): void {
+		$this->order->set_payment_method( $gateway );
+		$this->api->json( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
+
+		$this->handler()->handle( self::payment_event( 'payment.succeeded', array( 'status' => 'succeeded' ) ) );
+
+		$this->assertTrue( $this->order->is_paid() );
+		$this->assertSame( 'evt_1', $this->order->get_meta( OrderMeta::HANDLED_EVENTS ) );
+	}
+
 	public function testTheLatestStateWinsOverTheEventsSnapshot(): void {
 		$this->api->json( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
 
@@ -449,8 +469,7 @@ final class EventHandlerTest extends PaymentsTestCase {
 		Functions\expect( 'wc_get_orders' )->once()->with(
 			array(
 				'transaction_id' => 'pay_1',
-				'payment_method' => 'routable',
-				'limit'          => 1,
+				'limit'          => 5,
 			)
 		)->andReturn( array( $this->order ) );
 		$elsewhere = array(
@@ -467,6 +486,26 @@ final class EventHandlerTest extends PaymentsTestCase {
 		$this->assertCount( 1, $this->order->get_refunds() );
 		$this->assertSame( 're_9', $this->order->get_refunds()[0]->get_meta( OrderMeta::REFUND_ID ) );
 		$this->assertSame( 'evt_1', $this->order->get_meta( OrderMeta::HANDLED_EVENTS ) );
+	}
+
+	public function testARefundMadeElsewhereFindsAnOrderPaidThroughAMethodsGatewayAndNoOther(): void {
+		$other = new \WC_Order( 7 );
+		$other->set_payment_method( 'bacs' );
+		$other->set_transaction_id( 'pay_1' );
+		$this->order->set_payment_method( 'routable_paypal' );
+		$this->order->payment_complete( 'pay_1' );
+		Functions\when( 'wc_get_orders' )->justReturn( array( $other, $this->order ) );
+		$elsewhere = array(
+			'id'       => 're_9',
+			'status'   => 'succeeded',
+			'metadata' => array(),
+		);
+		$this->api->json( 'GET /refunds/re_9', self::refund_json( $elsewhere ) );
+
+		$this->handler()->handle( self::refund_event( 'refund.succeeded', $elsewhere ) );
+
+		$this->assertCount( 1, $this->order->get_refunds() );
+		$this->assertCount( 0, $other->get_refunds() );
 	}
 
 	public function testABusyOrderLeavesARefundMadeElsewhereForARetry(): void {

@@ -290,16 +290,21 @@ final class EventHandler {
 		if ( '' === $payment_id ) {
 			return null;
 		}
+		// By the payment alone: the order's gateway is Routable's or a method's (Plugin::is_gateway()), which a query
+		// can't name all of. Another plugin's order with the same transaction ID is never ours (paid_with()).
 		$found = wc_get_orders(
 			array(
 				'transaction_id' => $payment_id,
-				'payment_method' => Plugin::GATEWAY_ID,
-				'limit'          => 1,
+				'limit'          => 5,
 			)
 		);
-		$order = is_array( $found ) && ( $found[0] ?? null ) instanceof \WC_Order ? $found[0] : null;
+		foreach ( is_array( $found ) ? $found : array() as $order ) {
+			if ( $order instanceof \WC_Order && self::paid_with( $order, $payment_id ) ) {
+				return $order;
+			}
+		}
 
-		return null !== $order && self::paid_with( $order, $payment_id ) ? $order : null;
+		return null;
 	}
 
 	/**
@@ -309,7 +314,7 @@ final class EventHandler {
 	 * @param string    $payment_id `pay_…`.
 	 */
 	private static function paid_with( \WC_Order $order, string $payment_id ): bool {
-		return Plugin::GATEWAY_ID === $order->get_payment_method() && StatusSync::belongs( $order, $payment_id );
+		return Plugin::is_gateway( $order->get_payment_method() ) && StatusSync::belongs( $order, $payment_id );
 	}
 
 	/**
@@ -357,7 +362,7 @@ final class EventHandler {
 			return null;
 		}
 		$order = wc_get_order( $order_id );
-		if ( ! $order instanceof \WC_Order || Plugin::GATEWAY_ID !== $order->get_payment_method() || ! StatusSync::made_for( $order, $metadata ) ) {
+		if ( ! $order instanceof \WC_Order || ! Plugin::is_gateway( $order->get_payment_method() ) || ! StatusSync::made_for( $order, $metadata ) ) {
 			return null;
 		}
 

@@ -150,6 +150,14 @@ final class StatusControllerTest extends PaymentsTestCase {
 		$this->assertInstanceOf( \WP_Error::class, $this->controller()->handle( self::poll() ) );
 	}
 
+	public function testAnOrderPaidThroughAMethodsGatewayIsPolled(): void {
+		$this->order->set_payment_method( 'routable_ideal' );
+		$this->api->json( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
+
+		$this->assertNotInstanceOf( \WP_Error::class, $this->controller()->handle( self::poll() ) );
+		$this->assertTrue( $this->order->is_paid() );
+	}
+
 	public function testApprovedGoesToTheThankYouPage(): void {
 		$this->api->json( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
 

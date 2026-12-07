@@ -41,7 +41,7 @@ final class ManualRefundNote implements Registrable {
 		if ( ! $order instanceof \WC_Order ) {
 			$order = wc_get_order( $order_id );
 		}
-		if ( ! $order instanceof \WC_Order || Plugin::GATEWAY_ID !== $order->get_payment_method() ) {
+		if ( ! $order instanceof \WC_Order || ! Plugin::is_gateway( $order->get_payment_method() ) ) {
 			return;
 		}
 		if ( '' === (string) $order->get_meta( OrderMeta::PAYMENT_ID ) || (float) $order->get_remaining_refund_amount() <= 0 ) {

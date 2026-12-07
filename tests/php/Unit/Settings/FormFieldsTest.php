@@ -66,7 +66,27 @@ final class FormFieldsTest extends TestCase {
 		$keys = array_keys( FormFields::for_tab( FormFields::TAB_CHECKOUT ) );
 
 		$this->assertSame(
-			array( Options::ENABLED, Options::SEND_ITEMS, Options::SAVE_CUSTOMERS, Options::TITLE, Options::PAYMENT_LOGOS, Options::LOGO_POSITION, Options::DESCRIPTION, Options::INTEGRATION, Options::ROUTING_PROFILE, Options::CHECKOUT_BRAND, Options::CHECKOUT_LANGUAGE ),
+			array(
+				Options::ENABLED,
+				Options::SEND_ITEMS,
+				Options::SAVE_CUSTOMERS,
+				Options::TITLE,
+				Options::PAYMENT_LOGOS,
+				Options::LOGO_POSITION,
+				Options::DESCRIPTION,
+				Options::CHECKOUT_METHODS,
+				Options::METHOD_CARD,
+				Options::METHOD_PAYPAL,
+				Options::METHOD_KLARNA,
+				Options::METHOD_IDEAL,
+				Options::METHOD_BANCONTACT,
+				Options::METHOD_P24,
+				Options::METHOD_TRUSTLY,
+				Options::INTEGRATION,
+				Options::ROUTING_PROFILE,
+				Options::CHECKOUT_BRAND,
+				Options::CHECKOUT_LANGUAGE,
+			),
 			$keys
 		);
 	}

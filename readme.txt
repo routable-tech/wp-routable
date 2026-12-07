@@ -25,6 +25,8 @@ Routable connects your WooCommerce store to your Routable account. Payments foll
 * Works with the Checkout block and the classic `[woocommerce_checkout]` shortcode, and on the order-pay page.
 * Setup wizard: enter your API endpoint and keys, pick a routing profile and a checkout brand, and the webhook is set up for you.
 * Your own checkout label, with the payment logos you choose before or after it.
+* Payment methods at checkout: one option, whose payment page offers every way to pay, or each method on its own (Card, PayPal, Klarna, iDEAL | Wero, Bancontact, P24, Trustly) with its logo. A method the shopper picks goes straight to its page.
+* The billing address the shop collects goes with each payment, so Klarna and Trustly don't ask for the country again.
 * Inline appearance: automatic, light or dark theme, with your own colours for each.
 * Checkout language: English, Spanish, Simplified Chinese, Portuguese or French, fixed or following your site's language.
 * 3-D Secure: customers who need to confirm their card are sent to their bank, then back to a confirming page.
@@ -105,6 +107,11 @@ This plugin connects to Routable to take payments. Nothing is sent until you ent
 * **Webhooks**: Routable sends payment and refund updates to `/wp-json/routable/v1/webhook` on your store. Each update is signed and checked.
 
 == Changelog ==
+
+= 0.1.1 =
+* Payment methods at checkout: "Choose methods" shows each ticked method as its own option, with its logo, in the Checkout block and the shortcode checkout. Card keeps the inline fields (Pro), or goes to a payment page with the card form only; every other method goes to the payment page, which starts it at once. "One option" stays the default.
+* The order's billing address is sent with every payment: only the fields the shop collects and the shopper filled in, none without a country.
+* An order whose method isn't set up in Routable says so, and asks the shopper to choose another.
 
 = 0.1.0 =
 * First release: Redirect and Inline, Checkout block and shortcode checkout, setup wizard, webhooks, refunds, HPOS.

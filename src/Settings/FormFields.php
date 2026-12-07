@@ -120,6 +120,17 @@ final class FormFields {
 				'type'    => 'textarea',
 				'default' => '',
 			),
+			Options::CHECKOUT_METHODS  => array(
+				'tab'         => self::TAB_CHECKOUT,
+				'title'       => __( 'Payment methods at checkout', 'wp-routable' ),
+				'type'        => 'select',
+				'options'     => array(
+					CheckoutMethods::ONE    => __( 'One option: the payment page offers every way to pay', 'wp-routable' ),
+					CheckoutMethods::CHOOSE => __( 'Choose methods: each one ticked below is its own option', 'wp-routable' ),
+				),
+				'description' => __( 'Tick only methods your Routable account has set up: a method that isn\'t can\'t be paid with.', 'wp-routable' ),
+				'default'     => CheckoutMethods::ONE,
+			),
 			Options::INTEGRATION       => array(
 				'tab'     => self::TAB_CHECKOUT,
 				'title'   => __( 'Payment form', 'wp-routable' ),
@@ -165,6 +176,20 @@ final class FormFields {
 				'routable_for' => 'inline',
 			),
 		);
+
+		// Each method's tick, right under the choice it belongs to.
+		$ticks = array();
+		foreach ( CheckoutMethods::ids() as $id ) {
+			$ticks[ CheckoutMethods::option( $id ) ] = array(
+				'tab'     => self::TAB_CHECKOUT,
+				'title'   => CheckoutMethods::CARD === $id ? __( 'Methods to show', 'wp-routable' ) : '',
+				'type'    => 'checkbox',
+				'label'   => CheckoutMethods::label( $id ),
+				'default' => 'no',
+			);
+		}
+		$at     = (int) array_search( Options::CHECKOUT_METHODS, array_keys( $fields ), true ) + 1;
+		$fields = array_slice( $fields, 0, $at, true ) + $ticks + array_slice( $fields, $at, null, true );
 
 		foreach ( self::color_titles() as $key => $title ) {
 			$fields[ $key ] = array(

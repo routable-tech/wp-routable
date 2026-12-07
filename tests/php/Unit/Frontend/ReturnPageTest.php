@@ -253,6 +253,16 @@ final class ReturnPageTest extends PaymentsTestCase {
 		$this->assertSame( 1, $this->order->get_payment_complete_count() );
 	}
 
+	public function testAnOrderPaidThroughAMethodsGatewayComesBackTheSameWay(): void {
+		$this->order->set_payment_method( 'routable_paypal' );
+		$this->api->json( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
+
+		$this->run_page();
+
+		$this->assertSame( $this->order->get_checkout_order_received_url(), $this->redirected );
+		$this->assertSame( 1, $this->order->get_payment_complete_count() );
+	}
+
 	public function testAFailedPaymentGoesBackToCheckoutWithTheDecline(): void {
 		$this->api->json( 'GET /payments/pay_1', self::payment_json( self::declined( 'Insufficient funds.' ) ) );
 

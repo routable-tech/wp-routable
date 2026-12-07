@@ -12,6 +12,7 @@ namespace Routable\Woo\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use Routable\Woo\Frontend\Assets;
 use Routable\Woo\Plugin;
+use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\FormFields;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Settings\PaymentLogos;
@@ -59,6 +60,10 @@ final class PaymentMethod extends AbstractPaymentMethodType {
 	 * Whether the gateway is enabled and usable (as {@see \Routable\Woo\Gateway\Gateway::is_available()}).
 	 */
 	public function is_active(): bool {
+		if ( CheckoutMethods::choosing( $this->options ) && ! CheckoutMethods::is_chosen( $this->options, CheckoutMethods::CARD ) ) {
+			return false; // Card is a method the shop didn't choose.
+		}
+
 		return $this->options->yes( Options::ENABLED )
 			&& $this->options->is_connected()
 			&& ( 'redirect' === $this->options->integration() || '' !== $this->options->public_key() );

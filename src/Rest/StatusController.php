@@ -92,7 +92,7 @@ final class StatusController implements Registrable {
 		$key   = $request->get_param( 'key' );
 		$order = $id > 0 ? wc_get_order( $id ) : false;
 		if ( ! $order instanceof \WC_Order
-			|| Plugin::GATEWAY_ID !== $order->get_payment_method()
+			|| ! Plugin::is_gateway( $order->get_payment_method() )
 			|| ! is_string( $key ) || '' === $key
 			|| ! hash_equals( (string) $order->get_order_key(), $key ) ) {
 			return new \WP_Error( 'routable_not_found', __( 'Not found.', 'wp-routable' ), array( 'status' => 404 ) );

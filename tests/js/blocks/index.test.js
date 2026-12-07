@@ -381,3 +381,114 @@ describe( 'inline', () => {
 		expect( elements.mount ).not.toHaveBeenCalled();
 	} );
 } );
+
+describe( 'methods besides card', () => {
+	const PAYPAL = {
+		title: 'PayPal',
+		description: 'You&#8217;ll be taken to PayPal to pay.',
+		logo: 'https://shop.example/wp-content/plugins/wp-routable/assets/logos/paypal.svg',
+		supports: [ 'products', 'refunds' ],
+	};
+	const KLARNA = {
+		title: 'Klarna',
+		description: 'You’ll be taken to Klarna to pay.',
+		logo: 'https://shop.example/wp-content/plugins/wp-routable/assets/logos/klarna.svg',
+		supports: [ 'products', 'refunds' ],
+	};
+
+	/**
+	 * Loads the bundle with these blocks' data and answers everything it registered.
+	 *
+	 * @param {Object} settings Each block's data by its setting name.
+	 * @return {Object[]} The registered payment methods.
+	 */
+	function loadAll( settings ) {
+		Object.assign( window.wc.wcSettings.allSettings, settings );
+		jest.isolateModules( () => {
+			// eslint-disable-next-line import/no-extraneous-dependencies -- React comes with @wordpress/element.
+			( { act } = require( 'react' ) );
+			( { createElement, createRoot } = require( '@wordpress/element' ) );
+			require( '../../../assets/src/blocks' );
+		} );
+		return window.wc.wcBlocksRegistry.registeredPaymentMethods();
+	}
+
+	it( 'registers each one whose data the server sent, after card, named as its gateway', () => {
+		const registered = loadAll( {
+			routable_data: REDIRECT,
+			routable_klarna_data: KLARNA,
+			routable_paypal_data: PAYPAL,
+		} );
+
+		expect( registered.map( ( m ) => m.name ) ).toEqual( [ 'routable', 'routable_paypal', 'routable_klarna' ] );
+		expect( registered.map( ( m ) => m.paymentMethodId ) ).toEqual( [
+			'routable',
+			'routable_paypal',
+			'routable_klarna',
+		] );
+	} );
+
+	it( 'registers none without data: one option, or none chosen', () => {
+		expect( loadAll( { routable_data: REDIRECT } ).map( ( m ) => m.name ) ).toEqual( [ 'routable' ] );
+	} );
+
+	it( 'registers a method even when card is not chosen (no card data)', () => {
+		const registered = loadAll( { routable_paypal_data: PAYPAL } );
+
+		expect( registered.map( ( m ) => m.name ) ).toContain( 'routable_paypal' );
+	} );
+
+	it( 'ignores data for a name it does not know', () => {
+		const registered = loadAll( { routable_data: REDIRECT, routable_crypto_data: PAYPAL } );
+
+		expect( registered.map( ( m ) => m.name ) ).toEqual( [ 'routable' ] );
+	} );
+
+	it( 'labels it with its logo and its name, and an aria label', () => {
+		const paypal = loadAll( { routable_data: REDIRECT, routable_paypal_data: PAYPAL } ).find(
+			( m ) => m.name === 'routable_paypal'
+		);
+
+		expect( paypal.ariaLabel ).toBe( 'PayPal' );
+		const { container } = render( createElement( paypal.label.type, paypal.label.props ) );
+		const img = container.querySelector( 'img' );
+		expect( img.getAttribute( 'src' ) ).toBe( PAYPAL.logo );
+		expect( img.getAttribute( 'alt' ) ).toBe( '' );
+		expect( container.textContent ).toBe( 'PayPal' );
+	} );
+
+	it( 'uses WooCommerce’s label component when there is one', () => {
+		const paypal = loadAll( { routable_paypal_data: PAYPAL } ).find( ( m ) => m.name === 'routable_paypal' );
+		const PaymentMethodLabel = ( { text } ) => createElement( 'b', null, text );
+
+		const { container } = render(
+			createElement( paypal.label.type, { ...paypal.label.props, components: { PaymentMethodLabel } } )
+		);
+
+		expect( container.querySelector( 'b' ).textContent ).toBe( 'PayPal' );
+	} );
+
+	it( 'shows what happens next, decoded, and mounts no fields', () => {
+		const paypal = loadAll( { routable_paypal_data: PAYPAL } ).find( ( m ) => m.name === 'routable_paypal' );
+
+		const { container } = render( paypal.content );
+
+		expect( container.textContent ).toBe( 'You’ll be taken to PayPal to pay.' );
+		expect( container.querySelector( '[data-routable-card-fields]' ) ).toBeNull();
+	} );
+
+	it( 'can always pay, and has its features', () => {
+		const paypal = loadAll( { routable_paypal_data: PAYPAL } ).find( ( m ) => m.name === 'routable_paypal' );
+
+		expect( paypal.canMakePayment() ).toBe( true );
+		expect( paypal.supports ).toEqual( { features: [ 'products', 'refunds' ] } );
+	} );
+
+	it( 'falls back to products without features', () => {
+		const paypal = loadAll( { routable_paypal_data: { title: 'PayPal' } } ).find(
+			( m ) => m.name === 'routable_paypal'
+		);
+
+		expect( paypal.supports ).toEqual( { features: [ 'products' ] } );
+	} );
+} );

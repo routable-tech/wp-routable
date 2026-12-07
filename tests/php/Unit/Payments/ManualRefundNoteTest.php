@@ -35,6 +35,7 @@ final class ManualRefundNoteTest extends PaymentsTestCase {
 			'part refunded, then set by hand'   => array( static fn ( \WC_Order $o ) => self::refunded( $o, '10.00' ), true ),
 			'refunded in full through Routable' => array( static fn ( \WC_Order $o ) => self::refunded( $o, '49.99' ), false ),
 			'another gateway'                   => array( static fn ( \WC_Order $o ) => $o->set_payment_method( 'bacs' ), false ),
+			'a method gateway (PayPal)'         => array( static fn ( \WC_Order $o ) => $o->set_payment_method( 'routable_paypal' ), true ),
 			'no Routable payment'               => array( static fn ( \WC_Order $o ) => $o->delete_meta_data( OrderMeta::PAYMENT_ID ), false ),
 		);
 	}

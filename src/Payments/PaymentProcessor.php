@@ -22,6 +22,7 @@ use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Frontend\ReturnPage;
 use Routable\Woo\Settings\CheckoutLanguage;
+use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Support\LogContext;
 use Routable\Woo\Support\Logger;
@@ -61,7 +62,7 @@ use Routable\Woo\Support\Logger;
  * refuses because of its customer is sent again with {@see Customers::next()} under a new key, so customer data never
  * stops a payment.
  *
- * @phpstan-type InlineParams array{amount: int, currency: string, card_token: string, return_url: string, sync: true, description: string, metadata: array<string, string>, routing_profile?: string, items?: list<array{name: string, sku?: string, quantity: int, unit_amount: int}>, customer?: array{id?: string, email?: string, name?: string, phone?: string, metadata?: array<string, string>}}
+ * @phpstan-type InlineParams array{amount: int, currency: string, card_token: string, return_url: string, sync: true, description: string, metadata: array<string, string>, routing_profile?: string, items?: list<array{name: string, sku?: string, quantity: int, unit_amount: int}>, billing_address?: array{line1?: string, line2?: string, city?: string, region?: string, postal_code?: string, country: string}, customer?: array{id?: string, email?: string, name?: string, phone?: string, metadata?: array<string, string>}}
  * @phpstan-import-type CustomerParam from Customers
  */
 final class PaymentProcessor {
@@ -122,11 +123,14 @@ final class PaymentProcessor {
 	 *
 	 * @param \WC_Order $order      The order.
 	 * @param string    $card_token The posted `otok_…` (inline), '' for redirect.
+	 * @param string    $method     What the shopper picked at checkout ({@see CheckoutMethods}), sent as the payment's
+	 *                              `payment_method` on the payment page: `card`, a method, or '' for the page's choice.
+	 *                              A method besides card always goes to the page; card inline is the card fields.
 	 * @return array{result: 'success', redirect: string}
 	 * @throws PaymentException With a message for the customer.
 	 */
-	public function process( \WC_Order $order, string $card_token = '' ): array {
-		$inline = 'inline' === $this->options->integration();
+	public function process( \WC_Order $order, string $card_token = '', string $method = '' ): array {
+		$inline = 'inline' === $this->options->integration() && ( '' === $method || CheckoutMethods::CARD === $method );
 		if ( $inline && 1 !== preg_match( self::TOKEN_PATTERN, $card_token ) ) {
 			throw new PaymentException( __( 'Please enter your card details again.', 'wp-routable' ) );
 		}
@@ -139,7 +143,7 @@ final class PaymentProcessor {
 		try {
 			return LogContext::with(
 				array( 'order_id' => $order_id ),
-				function () use ( $order, $card_token, $inline ): array {
+				function () use ( $order, $card_token, $inline, $method ): array {
 					$replayed = $this->replay_pending( $order );
 					if ( null !== $replayed ) {
 						return $replayed;
@@ -147,7 +151,7 @@ final class PaymentProcessor {
 					$this->guard( $order );
 					$client = $this->client( $order );
 
-					return $inline ? $this->inline( $client, $order, $card_token ) : $this->redirect( $client, $order );
+					return $inline ? $this->inline( $client, $order, $card_token ) : $this->redirect( $client, $order, $method );
 				}
 			);
 		} finally {
@@ -346,6 +350,13 @@ final class PaymentProcessor {
 			}
 			$params['items'] = $items;
 		}
+		if ( array_key_exists( 'billing_address', $saved ) ) {
+			$address = BillingAddress::read_back( $saved['billing_address'] );
+			if ( null === $address ) {
+				return null;
+			}
+			$params['billing_address'] = $address;
+		}
 		if ( array_key_exists( 'customer', $saved ) ) {
 			$customer = Customers::read_back( $saved['customer'] );
 			if ( null === $customer ) {
@@ -389,17 +400,20 @@ final class PaymentProcessor {
 	 *
 	 * @param RoutableClient $client The client.
 	 * @param \WC_Order      $order  The order.
+	 * @param string         $method The payment's `payment_method` ({@see self::process()}); '' for none.
 	 * @return array{result: 'success', redirect: string}
 	 * @throws PaymentException The payment couldn't be created.
 	 */
-	private function redirect( RoutableClient $client, \WC_Order $order ): array {
+	private function redirect( RoutableClient $client, \WC_Order $order, string $method = '' ): array {
 		$current     = (string) $order->get_meta( OrderMeta::PAYMENT_ID );
 		$fingerprint = Idempotency::fingerprint( $order );
 		$attempt     = max( 1, (int) $order->get_meta( OrderMeta::ATTEMPT ) );
 		$open        = '' !== $current && StatusSync::awaits_card( $order );
-		$reuse       = $open
+		// Another method picked since (or none): the open payment's page would start the old one.
+		$reuse = $open
 			&& 'redirect' === (string) $order->get_meta( OrderMeta::INTEGRATION )
-			&& $fingerprint === (string) $order->get_meta( OrderMeta::PAYMENT_FINGERPRINT );
+			&& $fingerprint === (string) $order->get_meta( OrderMeta::PAYMENT_FINGERPRINT )
+			&& $method === (string) $order->get_meta( OrderMeta::METHOD );
 
 		if ( '' !== $current && ! $reuse ) {
 			if ( $open ) {
@@ -409,6 +423,9 @@ final class PaymentProcessor {
 		}
 
 		$params = $this->params( $order );
+		if ( '' !== $method ) {
+			$params['payment_method'] = $method;
+		}
 		if ( '' !== $this->options->get( Options::CHECKOUT_BRAND ) ) {
 			$params['checkout_brand'] = $this->options->get( Options::CHECKOUT_BRAND );
 		}
@@ -439,6 +456,9 @@ final class PaymentProcessor {
 				}
 				++$attempt;
 			} catch ( RoutableException $e ) {
+				if ( $e instanceof ApiException && 'payment_method_unavailable' === $e->errorCode ) {
+					throw $this->failure( $order, $e, __( "This payment method isn't available right now. Please choose another.", 'wp-routable' ) );
+				}
 				if ( null === $customer || ! $this->customers->is_refusal( $customer, $e ) ) {
 					throw $this->failure( $order, $e, __( 'Your payment could not be started. Please try again.', 'wp-routable' ) );
 				}
@@ -458,6 +478,7 @@ final class PaymentProcessor {
 		$this->customers->remember( $order, $payment );
 		$this->customers->pin( $order, $customer );
 		$this->remember( $order, $payment, $key, 'redirect' );
+		$order->update_meta_data( OrderMeta::METHOD, $method );
 		$order->update_meta_data( OrderMeta::PAYMENT_FINGERPRINT, $fingerprint );
 		$order->update_meta_data( OrderMeta::ATTEMPT, (string) $attempt );
 		$this->note_created( $order, $payment, $current );
@@ -711,6 +732,10 @@ final class PaymentProcessor {
 			if ( array() !== $items ) {
 				$params['items'] = $items;
 			}
+		}
+		$address = BillingAddress::for_order( $order );
+		if ( null !== $address ) {
+			$params['billing_address'] = $address;
 		}
 
 		return $params;

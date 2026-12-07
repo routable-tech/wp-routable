@@ -105,6 +105,10 @@ take concrete dependencies. Tests pass an SDK `Routable\Woo\Vendor\Routable\Http
 | `Services` | Container | `__construct( ?HttpClient $http = null )`, `options(): Options`, `clients(): ClientFactory`, `logger(): Logger`, `connection(): ConnectionService`, `webhooks(): EndpointManager`, `locks(): OrderLock`, `status(): StatusSync`, `return_page(): ReturnPage`, `processor(): PaymentProcessor`, `refunds(): Refunds`, `events(): EventHandler`, `assets(): Assets`, `settings_screen(): SettingsScreen`, `wizard(): Wizard`, `components(): list<Registrable>` |
 | `Contracts\Registrable` | A component that adds hooks | `register(): void` |
 | `Settings\Options` | The one option array (immutable) | `const OPTION` + key consts (below), `DEFAULTS`, `SECRETS`; `__construct( array $values )`, `static load(): self`, `get( string $key ): string`, `yes( string $key ): bool`, `all(): array<string,string>`, `update( array $changes ): self` (saves), `endpoint()`, `secret_key()`, `public_key()`, `is_connected(): bool`, `is_pro(): bool`, `integration(): 'redirect'\|'inline'` (inline only when Pro), `install_id(): string`, `ensure_install_id(): self`; secrets redacted in `__debugInfo` |
+| `Gateway\MethodGateway` | `Gateway`, one per method besides card, ID `routable_{method}` | `__construct( string $method )`; settings are Routable's (`get_option_key()` → `Options::OPTION`); `update_option( 'enabled', … )` sets the method's tick; `is_available()` → `CheckoutMethods::at_checkout()`; `checkout_method()` → the method (always by redirect); `get_icon()` its logo; no fields. Every one is registered always (`Plugin::add_gateway()`), so its orders are refunded and followed whatever is shown. `Plugin::is_gateway( $id )` says an order's gateway is Routable's or a method's: the return page, status route, webhooks and refund note use it |
+| `Settings\CheckoutMethods` | The methods at checkout | consts `ONE`, `CHOOSE`, `CARD`; `ids()`, `label()`, `option()`, `choosing( Options )`, `chosen( Options )`, `is_chosen()`, `at_checkout()`, `gateway_id()`, `of_gateway()`, `logo()` |
+| `Blocks\MethodBlock` | `AbstractPaymentMethodType`, name `routable_{method}` | Active as its gateway is available; data `title`, `description`, `logo`, `supports`. The block script registers each whose data the server sent |
+| `Payments\BillingAddress` | The order's billing address as `billing_address` | `static for_order( WC_Order ): ?array` (the fields filled in, trimmed and cut to the API's lengths; null without a two-letter country), `static read_back( mixed ): ?array` (a saved card fields request's) |
 | `Gateway\Gateway` | `WC_Payment_Gateway`, thin delegate | `__construct()` (title: the saved one, else `FormFields::default_title()`), `init_form_fields()`, `admin_options()` → `SettingsScreen::render`, `process_admin_options()` → `SettingsScreen::save`, `is_available()` (enabled, connected, inline needs a public key), `payment_fields()` → `Assets::payment_fields`, `process_payment( $order_id )` → `PaymentProcessor::process` (`PaymentException` → notice + failure), `process_refund( $order_id, $amount, $reason )` → `Refunds::refund`. `supports = [products, refunds]` |
 | `Payments\OrderMeta` | Meta key constants | see "Order meta" |
 | `Payments\Outcome` | enum `approved`, `failed`, `action`, `pending` | backed string enum |
@@ -316,6 +320,8 @@ All values are strings (`yes`/`no` for switches), read and written only through 
 | `routing_profile` | Checkout | '' | `rp_…`, '' = account default |
 | `checkout_brand` | Checkout | '' | `cb_…`, redirect only |
 | `checkout_language` | Checkout | '' | '' (the site's language, `determine_locale()`, English when we don't have it) / `en` / `es` / `zh` (Simplified) / `pt` / `fr`; `Settings\CheckoutLanguage` |
+| `checkout_methods` | Checkout | `one` | `one`: the Routable gateway alone, its page offering every way to pay. `choose`: each ticked method its own gateway (`Settings\CheckoutMethods`) |
+| `method_card`, `method_paypal`, `method_klarna`, `method_ideal`, `method_bancontact`, `method_p24`, `method_trustly` | Checkout | `no` | Each method's tick, counted only while `checkout_methods` is `choose`. A method gateway's WooCommerce switch sets its tick |
 | `integration` | Checkout | `redirect` | `redirect` / `inline` (effective: `Options::integration()`) |
 | `appearance_theme` | Inline | `auto` | `auto` / `light` / `dark` |
 | `color_primary`, `color_background`, `color_text`, `color_text_secondary`, `color_placeholder`, `color_border`, `color_danger` | Inline | '' | The light set: `#rgb` / `#rrggbb`, '' = the fields' own |
@@ -347,6 +353,7 @@ status endpoint's throttle (`routable_status_{order_id}`, 3 s); a flash notice t
 | `_routable_payment_fingerprint` | order | `amount:currency` (minor units) of the current redirect payment |
 | `_routable_attempt` | order | Redirect attempt, from 1 |
 | `_routable_integration` | order | `redirect` / `inline` |
+| `_routable_method` | order | The current hosted payment's `payment_method`: `card`, a method, or '' for none. An open payment is reused only for the same one |
 | `_routable_livemode` | order | `yes` / `no` |
 | `_routable_canceled_payments` | order | Earlier `pay_…` (cancelled, replaced, or adopted from a webhook), comma separated, last 20 |
 | `_routable_pending_request` | order | JSON `{key, fingerprint, params}` of a card fields payment sent but not answered yet; replayed first, cleared on an answer |

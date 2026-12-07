@@ -167,6 +167,70 @@ if ( Array.isArray( data.notices ) ) {
 	);
 }
 
+/**
+ * The methods besides card, each its own payment method named as its gateway (`routable_{method}`), registered when the
+ * server sent its data (`getSetting( 'routable_{method}_data' )`): only while the shop chooses methods and ticked it.
+ * No fields: Place order goes to the payment page, which starts the method at once.
+ */
+const METHODS = [ 'paypal', 'klarna', 'ideal', 'bancontact', 'p24', 'trustly' ];
+
+/**
+ * A method's label: its logo (decorative: the name follows), then its name.
+ *
+ * @param {Object} props              Block props.
+ * @param {string} props.title        The name.
+ * @param {string} props.logo         The logo's URL.
+ * @param {Object} [props.components] WooCommerce's components.
+ * @return {Object} The element.
+ */
+function MethodLabel( { title: name, logo, components } ) {
+	const PaymentMethodLabel = components && components.PaymentMethodLabel;
+	const text = PaymentMethodLabel
+		? createElement( PaymentMethodLabel, { text: name } )
+		: createElement( 'span', null, name );
+	if ( ! logo ) {
+		return text;
+	}
+	return createElement(
+		'span',
+		{ style: { ...ROW, gap: '.5em' } },
+		createElement( 'img', { src: logo, alt: '', width: 38, height: 24, style: LOGO } ),
+		text
+	);
+}
+
+/**
+ * Registers each method the server sent.
+ */
+function registerMethods() {
+	METHODS.forEach( ( id ) => {
+		const name = NAME + '_' + id;
+		const method = getSetting( name + '_data', null );
+		if ( ! method || typeof method !== 'object' ) {
+			return;
+		}
+		const methodTitle = decodeEntities( method.title || '' );
+		const text = createElement(
+			'p',
+			{ className: 'routable-description' },
+			decodeEntities( method.description || '' )
+		);
+		registerPaymentMethod( {
+			name,
+			paymentMethodId: name,
+			label: createElement( MethodLabel, {
+				title: methodTitle,
+				logo: typeof method.logo === 'string' ? method.logo : '',
+			} ),
+			ariaLabel: methodTitle,
+			content: text,
+			edit: text,
+			canMakePayment: () => true,
+			supports: { features: Array.isArray( method.supports ) ? method.supports : [ 'products' ] },
+		} );
+	} );
+}
+
 registerPaymentMethod( {
 	name: NAME,
 	paymentMethodId: NAME,
@@ -177,3 +241,5 @@ registerPaymentMethod( {
 	canMakePayment: () => ! inline || Boolean( data.publicKey ),
 	supports: { features: Array.isArray( data.supports ) ? data.supports : [ 'products' ] },
 } );
+
+registerMethods();
