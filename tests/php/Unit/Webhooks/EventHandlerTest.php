@@ -256,7 +256,7 @@ final class EventHandlerTest extends PaymentsTestCase {
 	 */
 	public static function orders_not_located(): iterable {
 		yield 'another order' => array( '7', 'order_id=7' );
-		yield 'not a number' => array( 'abc', 'payment_id=pay_1' );
+		yield 'not a number' => array( 'xyz', 'payment_id=pay_1' );
 		yield 'empty' => array( '', 'payment_id=pay_1' );
 	}
 
@@ -276,7 +276,8 @@ final class EventHandlerTest extends PaymentsTestCase {
 
 		$this->assertSame( array(), $this->api->requests );
 		$this->assert_one_warning( $names );
-		$this->assertStringNotContainsString( 'abc', $this->log_text() );
+		// Letters a trace ID never has (a to p), so a random trace can't hold them by chance.
+		$this->assertStringNotContainsString( 'xyz', $this->log_text() );
 	}
 
 	public function testAnOrderOfAnotherGatewayIsAWarning(): void {
