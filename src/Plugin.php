@@ -24,7 +24,7 @@ use Routable\Woo\Settings\Options;
  */
 final class Plugin {
 
-	public const VERSION = '0.1.0';
+	public const VERSION = '0.1.1';
 
 	/** The plugin's slug and text domain. */
 	public const SLUG = 'wp-routable';

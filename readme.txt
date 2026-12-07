@@ -3,7 +3,7 @@ Tags: woocommerce, payments, credit card, checkout, payment gateway
 Requires at least: 6.5
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 WC requires at least: 8.5
 WC tested up to: 10.3
 License: GPLv2 or later
