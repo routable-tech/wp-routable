@@ -85,13 +85,6 @@ final class FormFields {
 				'label'   => __( 'Send the order lines with the payment', 'wp-routable' ),
 				'default' => 'yes',
 			),
-			Options::SAVE_CUSTOMERS    => array(
-				'tab'     => self::TAB_CHECKOUT,
-				'title'   => __( 'Customers', 'wp-routable' ),
-				'type'    => 'checkbox',
-				'label'   => __( 'Save signed-in shoppers as customers', 'wp-routable' ),
-				'default' => 'yes',
-			),
 			Options::TITLE             => array(
 				'tab'     => self::TAB_CHECKOUT,
 				'title'   => __( 'Checkout label', 'wp-routable' ),

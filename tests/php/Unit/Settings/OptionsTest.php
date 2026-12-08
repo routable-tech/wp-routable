@@ -35,7 +35,7 @@ final class OptionsTest extends TestCase {
 		$this->assertSame( 'redirect', $options->get( Options::INTEGRATION ) );
 		$this->assertSame( 'auto', $options->get( Options::APPEARANCE_THEME ) );
 		$this->assertSame( 'yes', $options->get( Options::SEND_ITEMS ) );
-		$this->assertSame( 'yes', $options->get( Options::SAVE_CUSTOMERS ) );
+		$this->assertArrayNotHasKey( 'save_customers', Options::DEFAULTS, 'Signed-in shoppers are always customers: no setting.' );
 		$this->assertSame( 'no', $options->get( Options::KEEP_DATA ) );
 		$this->assertSame( 'no', $options->get( Options::DEBUG_LOG ) );
 		$this->assertSame( '', $options->get( Options::SECRET_KEY ) );

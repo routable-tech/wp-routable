@@ -61,7 +61,7 @@ final class CustomersTest extends PaymentsTestCase {
 	}
 
 	/**
-	 * What a signed-in shopper without a saved ID sends, by billing details.
+	 * What a signed-in shopper without a saved ID sends, by billing details: `create: true` with only what the order has.
 	 *
 	 * @return array<string, array{0: array<string, string>, 1: array<string, mixed>|null}>
 	 */
@@ -72,78 +72,113 @@ final class CustomersTest extends PaymentsTestCase {
 		);
 
 		return array(
-			'everything'           => array(
+			'everything'                       => array(
 				array(),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'name'     => 'Ada Lovelace',
 					'phone'    => '+44 20 7946 0000',
 					'metadata' => $metadata,
 				),
 			),
-			'no email: a guest'    => array( array( 'email' => '' ), null ),
-			'first name only'      => array(
+			'no email: who pays, none kept'    => array(
+				array( 'email' => '' ),
+				array(
+					'create' => false,
+					'name'   => 'Ada Lovelace',
+					'phone'  => '+44 20 7946 0000',
+				),
+			),
+			'nothing at all: none'             => array(
+				array(
+					'email'      => '',
+					'first_name' => '',
+					'last_name'  => '',
+					'phone'      => '',
+				),
+				null,
+			),
+			'first name only'                  => array(
 				array(
 					'last_name' => '',
 					'phone'     => '',
 				),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'name'     => 'Ada',
 					'metadata' => $metadata,
 				),
 			),
-			'no name'              => array(
+			'no name'                          => array(
 				array(
 					'first_name' => '',
 					'last_name'  => '',
 					'phone'      => '',
 				),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'metadata' => $metadata,
 				),
 			),
-			'a long name is cut'   => array(
+			'spaces only are none'             => array(
+				array(
+					'first_name' => ' ',
+					'last_name'  => ' ',
+					'phone'      => '  ',
+				),
+				array(
+					'create'   => true,
+					'email'    => 'ada@example.com',
+					'metadata' => $metadata,
+				),
+			),
+			'a long name is cut'               => array(
 				array(
 					'first_name' => str_repeat( 'é', 250 ),
 					'last_name'  => '',
 					'phone'      => '',
 				),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'name'     => str_repeat( 'é', 200 ),
 					'metadata' => $metadata,
 				),
 			),
-			'a phone with letters' => array(
+			'a phone with letters is left out' => array(
 				array(
 					'phone'     => '020 7946 ext 12',
 					'last_name' => '',
 				),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'name'     => 'Ada',
 					'metadata' => $metadata,
 				),
 			),
-			'a phone too short'    => array(
+			'a phone too short is left out'    => array(
 				array(
 					'phone'     => '1234',
 					'last_name' => '',
 				),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'name'     => 'Ada',
 					'metadata' => $metadata,
 				),
 			),
-			'a phone too long'     => array(
+			'a phone too long is left out'     => array(
 				array(
 					'phone'     => str_repeat( '1', 33 ),
 					'last_name' => '',
 				),
 				array(
+					'create'   => true,
 					'email'    => 'ada@example.com',
 					'name'     => 'Ada',
 					'metadata' => $metadata,
@@ -164,48 +199,141 @@ final class CustomersTest extends PaymentsTestCase {
 	}
 
 	/**
-	 * Who gets no customer.
+	 * Who gets no customer kept: what the order has of the email, name and phone, with `create: false`, never metadata.
 	 *
-	 * @return array<string, array{0: array<string, string>, 1: int}>
+	 * @return array<string, array{0: array<string, string>, 1: int, 2: array<string, string>, 3: array<string, mixed>|null}>
 	 */
-	public static function no_customer(): array {
+	public static function not_kept(): array {
+		$all = array(
+			'create' => false,
+			'email'  => 'ada@example.com',
+			'name'   => 'Ada Lovelace',
+			'phone'  => '+44 20 7946 0000',
+		);
+
 		return array(
-			'a guest'         => array( array(), 0 ),
-			'the setting off' => array( array( Options::SAVE_CUSTOMERS => 'no' ), self::USER ),
-			'no account'      => array( array( Options::ACCOUNT_ID => '' ), self::USER ),
+			'a guest'                => array( array(), 0, array(), $all ),
+			'no account connected'   => array( array( Options::ACCOUNT_ID => '' ), self::USER, array(), $all ),
+			'a guest with no name'   => array(
+				array(),
+				0,
+				array(
+					'first_name' => '',
+					'last_name'  => ' ',
+				),
+				array(
+					'create' => false,
+					'email'  => 'ada@example.com',
+					'phone'  => '+44 20 7946 0000',
+				),
+			),
+			'a guest, the name cut'  => array(
+				array(),
+				0,
+				array(
+					'first_name' => str_repeat( 'é', 250 ),
+					'last_name'  => '',
+					'phone'      => '',
+				),
+				array(
+					'create' => false,
+					'email'  => 'ada@example.com',
+					'name'   => str_repeat( 'é', 200 ),
+				),
+			),
+			'a guest with no email'  => array(
+				array(),
+				0,
+				array( 'email' => ' ' ),
+				array(
+					'create' => false,
+					'name'   => 'Ada Lovelace',
+					'phone'  => '+44 20 7946 0000',
+				),
+			),
+			'a guest, a phone alone' => array(
+				array(),
+				0,
+				array(
+					'email'      => '',
+					'first_name' => '',
+					'last_name'  => '',
+				),
+				array(
+					'create' => false,
+					'phone'  => '+44 20 7946 0000',
+				),
+			),
+			'a guest, a bad phone'   => array(
+				array(),
+				0,
+				array( 'phone' => 'call me' ),
+				array(
+					'create' => false,
+					'email'  => 'ada@example.com',
+					'name'   => 'Ada Lovelace',
+				),
+			),
+			'a guest with nothing'   => array(
+				array(),
+				0,
+				array(
+					'email'      => '',
+					'first_name' => '',
+					'last_name'  => '',
+					'phone'      => '',
+				),
+				null,
+			),
 		);
 	}
 
 	/**
-	 * Nothing's sent.
+	 * Only what the order has is sent: never a blank field, nor metadata.
 	 *
-	 * @param array<string, string> $settings Settings to change.
-	 * @param int                   $user     The order's user.
+	 * @param array<string, string>     $settings Settings to change.
+	 * @param int                       $user     The order's user.
+	 * @param array<string, string>     $billing  Billing fields to change.
+	 * @param array<string, mixed>|null $want     What's sent.
 	 */
-	#[DataProvider( 'no_customer' )]
-	public function testNoCustomer( array $settings, int $user ): void {
-		$order = $this->shopper();
+	#[DataProvider( 'not_kept' )]
+	public function testNotKept( array $settings, int $user, array $billing, ?array $want ): void {
+		$order = $this->shopper( $billing );
 		$order->set_customer_id( $user );
 
-		$this->assertNull( ( new Customers( $this->options( $settings ) ) )->for_order( $order ) );
+		$this->assertSame( $want, ( new Customers( $this->options( $settings ) ) )->for_order( $order ) );
 	}
 
-	public function testASavedIdIsSentWithTheEmailOnly(): void {
-		$this->user_meta[ self::USER ][ self::KEY ] = self::ID;
-
-		$this->assertSame(
-			array(
-				'id'    => self::ID,
-				'email' => 'ada@example.com',
+	/**
+	 * A saved ID is sent alone, whatever the order has.
+	 *
+	 * @return array<string, array{0: array<string, string>}>
+	 */
+	public static function with_id(): array {
+		return array(
+			'everything' => array( array() ),
+			'no email'   => array( array( 'email' => '' ) ),
+			'nothing'    => array(
+				array(
+					'email'      => '',
+					'first_name' => '',
+					'last_name'  => '',
+					'phone'      => '',
+				),
 			),
-			( new Customers( $this->options() ) )->for_order( $this->shopper() )
 		);
 	}
 
-	public function testASavedIdWithoutAnEmailIsSentAlone(): void {
+	/**
+	 * The ID alone.
+	 *
+	 * @param array<string, string> $billing Billing fields to change.
+	 */
+	#[DataProvider( 'with_id' )]
+	public function testASavedIdIsSentAlone( array $billing ): void {
 		$this->user_meta[ self::USER ][ self::KEY ] = self::ID;
 
-		$this->assertSame( array( 'id' => self::ID ), ( new Customers( $this->options() ) )->for_order( $this->shopper( array( 'email' => '' ) ) ) );
+		$this->assertSame( array( 'id' => self::ID ), ( new Customers( $this->options() ) )->for_order( $this->shopper( $billing ) ) );
 	}
 
 	/**
@@ -307,26 +435,102 @@ final class CustomersTest extends PaymentsTestCase {
 		$this->assertSame( $want, ( new Customers( $this->options() ) )->is_refusal( $sent, $e ) );
 	}
 
-	public function testWhatFollowsARefusal(): void {
+	/**
+	 * What follows each refusal: a step that sends less each time, so it ends.
+	 *
+	 * @return array<string, array{0: array<string, mixed>, 1: string, 2: string, 3: array<string, mixed>|null, 4: bool}>
+	 */
+	public static function after_refusals(): array {
+		$details  = array(
+			'create'   => true,
+			'email'    => 'ada@example.com',
+			'name'     => 'Ada Lovelace',
+			'phone'    => '+44 20 7946 0000',
+			'metadata' => array(
+				'woo_customer_id' => '7',
+				'woo_site'        => 'https://shop.example/',
+			),
+		);
+		$not_kept = array(
+			'create' => false,
+			'email'  => 'ada@example.com',
+			'name'   => 'Ada Lovelace',
+			'phone'  => '+44 20 7946 0000',
+		);
+
+		return array(
+			'an ID gone: a new customer'                 => array( array( 'id' => self::ID ), 'customer_not_found', 'customer.id', $details, true ),
+			'an ID refused: a new customer'              => array( array( 'id' => self::ID ), 'invalid_request', 'customer', $details, true ),
+			'an ID with an email, from before'           => array(
+				array(
+					'id'    => self::ID,
+					'email' => 'ada@example.com',
+				),
+				'invalid_email',
+				'customer.email',
+				$details,
+				true,
+			),
+			'a new customer refused: none kept'          => array( $details, 'invalid_request', 'customer', $not_kept, false ),
+			'its name refused: none kept, without it'    => array(
+				$details,
+				'invalid_name',
+				'customer.name',
+				array(
+					'create' => false,
+					'email'  => 'ada@example.com',
+					'phone'  => '+44 20 7946 0000',
+				),
+				false,
+			),
+			'its email refused: none kept, without it'   => array(
+				$details,
+				'invalid_email',
+				'customer.email',
+				array(
+					'create' => false,
+					'name'   => 'Ada Lovelace',
+					'phone'  => '+44 20 7946 0000',
+				),
+				false,
+			),
+			'its metadata refused: none kept, all of it' => array( $details, 'invalid_metadata', 'customer.metadata', $not_kept, false ),
+			'none kept refused: none at all'             => array( $not_kept, 'invalid_phone', 'customer.phone', null, false ),
+		);
+	}
+
+	/**
+	 * After a refusal.
+	 *
+	 * @param array<string, mixed>      $sent   What was sent.
+	 * @param string                    $code   The refusal's code.
+	 * @param string                    $param  Its param.
+	 * @param array<string, mixed>|null $want   What's sent next.
+	 * @param bool                      $forget Whether the saved ID is forgotten.
+	 */
+	#[DataProvider( 'after_refusals' )]
+	public function testWhatFollowsARefusal( array $sent, string $code, string $param, ?array $want, bool $forget ): void {
+		$this->user_meta[ self::USER ][ self::KEY ] = self::ID;
+		$type                                       = 'customer_not_found' === $code ? NotFoundException::class : InvalidRequestException::class;
+
+		$next = ( new Customers( $this->options() ) )->next( $this->shopper(), $sent, self::refusal( $type, 'customer_not_found' === $code ? 404 : 422, $code, $param ) );
+
+		$this->assertSame( $want, $next );
+		$this->assertSame( $forget, ! isset( $this->user_meta[ self::USER ][ self::KEY ] ), 'The saved ID forgotten.' );
+	}
+
+	public function testRefusalsEnd(): void {
 		$this->user_meta[ self::USER ][ self::KEY ] = self::ID;
 		$customers                                  = new Customers( $this->options() );
 		$order                                      = $this->shopper();
-		$bad_email                                  = self::refusal( InvalidRequestException::class, 422, 'invalid_email', 'customer.email' );
-		$not_found                                  = self::refusal( NotFoundException::class, 404, 'customer_not_found', 'customer.id' );
-		$with_email                                 = array(
-			'id'    => self::ID,
-			'email' => 'ada@example.com',
-		);
+		$sent                                       = $customers->for_order( $order );
+		$steps                                      = 0;
+		while ( null !== $sent ) {
+			$sent = $customers->next( $order, $sent, self::refusal( InvalidRequestException::class, 400, 'invalid_request', 'customer' ) );
+			++$steps;
+		}
 
-		$this->assertSame( array( 'id' => self::ID ), $customers->next( $order, $with_email, $bad_email ), 'A refused email: the ID alone.' );
-		$this->assertSame( self::ID, $this->user_meta[ self::USER ][ self::KEY ], 'The ID is kept.' );
-
-		$new = $customers->next( $order, array( 'id' => self::ID ), $not_found );
-		$this->assertSame( 'ada@example.com', $new['email'] ?? null, 'Gone: the details.' );
-		$this->assertArrayNotHasKey( 'id', (array) $new );
-		$this->assertArrayNotHasKey( self::KEY, $this->user_meta[ self::USER ], 'The ID is forgotten.' );
-
-		$this->assertNull( $customers->next( $order, (array) $new, $bad_email ), 'Refused details: a guest.' );
+		$this->assertSame( 3, $steps, 'An ID, a new customer, none kept: PaymentProcessor::MAX_CALLS counts three.' );
 	}
 
 	public function testAnOpenPaymentKeepsWhatItWasMadeWith(): void {
@@ -356,13 +560,29 @@ final class CustomersTest extends PaymentsTestCase {
 		$this->user_meta[ self::USER ][ self::KEY ] = self::ID;
 		$order->set_billing_email( 'new@example.com' );
 
-		$this->assertSame(
-			array(
-				'id'    => self::ID,
-				'email' => 'new@example.com',
-			),
-			$customers->for_open_payment( $order )
+		$this->assertSame( array( 'id' => self::ID ), $customers->for_open_payment( $order ), 'Made again: the ID saved since, alone.' );
+	}
+
+	public function testAnOpenPaymentMadeWithTheIdKeepsIt(): void {
+		$this->user_meta[ self::USER ][ self::KEY ] = self::ID;
+		$customers                                  = new Customers( $this->options() );
+		$order                                      = $this->shopper();
+		$customers->pin( $order, $customers->for_order( $order ) );
+		$order->set_billing_email( 'new@example.com' );
+
+		$this->assertSame( array( 'id' => self::ID ), $customers->for_open_payment( $order ) );
+	}
+
+	public function testAnOpenPaymentFromBeforeKeepsItsEmail(): void {
+		$customers = new Customers( $this->options() );
+		$order     = $this->shopper();
+		$before    = array(
+			'id'    => self::ID,
+			'email' => 'ada@example.com',
 		);
+		$customers->pin( $order, $before );
+
+		$this->assertSame( $before, $customers->for_open_payment( $order ), 'Pinned by an earlier version: the same request.' );
 	}
 
 	public function testAnOpenPaymentWithNothingKeptSendsTheCustomerNow(): void {
@@ -373,21 +593,44 @@ final class CustomersTest extends PaymentsTestCase {
 		$this->assertSame( $customers->for_order( $order ), $customers->for_open_payment( $order ) );
 	}
 
-	public function testAGuestOrderKeepsNothing(): void {
+	public function testAGuestOrderPinsWhatItSent(): void {
 		$customers = new Customers( $this->options() );
 		$order     = $this->order();
 
 		$customers->pin( $order, null );
 
-		$this->assertSame( '', $order->get_meta( OrderMeta::CUSTOMER_SENT ) );
+		$this->assertSame( 'none', $order->get_meta( OrderMeta::CUSTOMER_SENT ) );
 	}
 
-	public function testTheSettingOffSendsNothingOnAnOpenPayment(): void {
-		$on    = new Customers( $this->options() );
-		$order = $this->shopper();
-		$on->pin( $order, $on->for_order( $order ) );
+	public function testAGuestsOpenPaymentKeepsWhatItWasMadeWith(): void {
+		$customers = new Customers( $this->options() );
+		$order     = $this->shopper();
+		$order->set_customer_id( 0 );
+		$first = $customers->for_order( $order );
+		$customers->pin( $order, $first );
+		$order->set_billing_first_name( 'Augusta' );
 
-		$this->assertNull( ( new Customers( $this->options( array( Options::SAVE_CUSTOMERS => 'no' ) ) ) )->for_open_payment( $order ) );
+		$this->assertSame( $first, $customers->for_open_payment( $order ), 'The same request, so the same key still answers.' );
+
+		$order->set_billing_email( 'new@example.com' );
+		$this->assertSame( 'new@example.com', $customers->for_open_payment( $order )['email'] ?? null, 'A changed email is sent.' );
+	}
+
+	public function testAGuestsOpenPaymentFromBeforeSendsNoneStill(): void {
+		$order = $this->shopper();
+		$order->set_customer_id( 0 );
+
+		$this->assertNull( ( new Customers( $this->options() ) )->for_open_payment( $order ), 'Made with no customer, before guests sent theirs.' );
+	}
+
+	public function testRefusedGuestDetailsSendNone(): void {
+		$order = $this->shopper();
+		$order->set_customer_id( 0 );
+		$customers = new Customers( $this->options() );
+		$sent      = (array) $customers->for_order( $order );
+
+		$this->assertTrue( $customers->is_refusal( $sent, self::refusal( InvalidRequestException::class, 422, 'invalid_email', 'customer.email' ) ) );
+		$this->assertNull( $customers->next( $order, $sent, self::refusal( InvalidRequestException::class, 422, 'invalid_email', 'customer.email' ) ) );
 	}
 
 	/**
@@ -403,13 +646,40 @@ final class CustomersTest extends PaymentsTestCase {
 		);
 
 		return array(
-			'good'           => array( $good, $good ),
-			'an ID'          => array( array( 'id' => self::ID ), array( 'id' => self::ID ) ),
-			'not an array'   => array( 'x', null ),
-			'empty'          => array( array(), null ),
-			'a number'       => array( array( 'email' => 1 ), null ),
-			'bad metadata'   => array( array( 'metadata' => array( 'a' => 1 ) ), null ),
-			'an unknown key' => array( array( 'other' => 'x' ), null ),
+			'good'            => array( $good, $good ),
+			'an ID'           => array( array( 'id' => self::ID ), array( 'id' => self::ID ) ),
+			'not an array'    => array( 'x', null ),
+			'empty'           => array( array(), null ),
+			'a number'        => array( array( 'email' => 1 ), null ),
+			'bad metadata'    => array( array( 'metadata' => array( 'a' => 1 ) ), null ),
+			'an unknown key'  => array( array( 'other' => 'x' ), null ),
+			'not kept'        => array(
+				array(
+					'create' => false,
+					'email'  => 'ada@example.com',
+				),
+				array(
+					'create' => false,
+					'email'  => 'ada@example.com',
+				),
+			),
+			'create true'     => array(
+				array(
+					'create' => true,
+					'email'  => 'ada@example.com',
+				),
+				array(
+					'create' => true,
+					'email'  => 'ada@example.com',
+				),
+			),
+			'create a string' => array(
+				array(
+					'create' => 'no',
+					'email'  => 'ada@example.com',
+				),
+				null,
+			),
 		);
 	}
 

@@ -69,7 +69,6 @@ final class FormFieldsTest extends TestCase {
 			array(
 				Options::ENABLED,
 				Options::SEND_ITEMS,
-				Options::SAVE_CUSTOMERS,
 				Options::TITLE,
 				Options::PAYMENT_LOGOS,
 				Options::LOGO_POSITION,
@@ -174,8 +173,8 @@ final class FormFieldsTest extends TestCase {
 	public function testSwitchesAreCheckboxes(): void {
 		$fields = FormFields::fields();
 
-		$this->assertSame( 'yes', $fields[ Options::SAVE_CUSTOMERS ]['default'] );
-		foreach ( array( Options::ENABLED, Options::SEND_ITEMS, Options::SAVE_CUSTOMERS, Options::DEBUG_LOG ) as $key ) {
+		$this->assertArrayNotHasKey( 'save_customers', $fields, 'Signed-in shoppers are always customers: no switch.' );
+		foreach ( array( Options::ENABLED, Options::SEND_ITEMS, Options::DEBUG_LOG ) as $key ) {
 			$this->assertSame( 'checkbox', $fields[ $key ]['type'], $key );
 			$this->assertIsString( $fields[ $key ]['label'] ?? null, $key );
 		}

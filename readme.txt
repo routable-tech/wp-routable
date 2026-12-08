@@ -112,6 +112,8 @@ This plugin connects to Routable to take payments. Nothing is sent until you ent
 * Payment methods at checkout: "Choose methods" shows each ticked method as its own option, with its logo, in the Checkout block and the shortcode checkout. Card keeps the inline fields (Pro), or goes to a payment page with the card form only; every other method goes to the payment page, which starts it at once. "One option" stays the default.
 * The order's billing address is sent with every payment: only the fields the shop collects and the shopper filled in, none without a country.
 * An order whose method isn't set up in Routable says so, and asks the shopper to choose another.
+* Guests' email, name and phone go with their payment, only those the order has, with no customer kept, so the payment page fills them in for the shopper to check.
+* Signed-in shoppers always become customers: the "Save customers" setting is removed. A shopper already saved sends their customer ID alone.
 
 = 0.1.0 =
 * First release: Redirect and Inline, Checkout block and shortcode checkout, setup wizard, webhooks, refunds, HPOS.

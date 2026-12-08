@@ -58,7 +58,8 @@ use Routable\Woo\Support\Logger;
  * its webhook ({@see StatusSync::adopt()}). Every path pays the order only for its own total ({@see StatusSync::pays()}).
  * Hosted payments send `cancel_url` ({@see ReturnPage::retry_url()}); card fields payments never do.
  *
- * Signed-in shoppers: `customer` is {@see Customers::for_order()}, and the ID in the answer is saved. A request the API
+ * `customer` is {@see Customers::for_order()}: signed-in shoppers' customer, whose ID in the answer is saved, else a guest's
+ * email and name with `create: false`, so the payment page shows them. A request the API
  * refuses because of its customer is sent again with {@see Customers::next()} under a new key, so customer data never
  * stops a payment.
  *

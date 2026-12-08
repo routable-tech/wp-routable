@@ -228,16 +228,19 @@ Payment flow rules (spec):
   single use); pending (sync timed out) → `ReturnPage::url()`. `card_token_used` / `card_token_expired` → "Please
   enter your card again."
 - **Capture**: automatic only, one call (no capture request from the plugin).
-- **Customer**: no saved cards for now; no `save_card`. Orders with a Woo user (`$order->get_customer_id() > 0`) name a
-  customer while `save_customers` is on; guests never do. The `cus_…` ID is kept in user meta
-  `_routable_customer_{acct_…}_{live|test}`, so another connected account or mode never sends it (rolling a key keeps
-  the account, so it keeps the customers).
-  - No saved ID: billing `email`, `name`, `phone` (left out when the API wouldn't take it), `metadata`
-    `{woo_customer_id, woo_site}`. No billing email: no customer. Saved ID: `id` + billing `email`, which Routable updates.
+- **Customer**: no saved cards for now; no `save_card`. Each detail goes only when the order has it: no blank entries.
+  Orders with a Woo user (`$order->get_customer_id() > 0`) always name a customer (no setting); guests never do. The
+  `cus_…` ID is kept in user meta `_routable_customer_{acct_…}_{live|test}`, so another connected account or mode never
+  sends it (rolling a key keeps the account, so it keeps the customers).
+  - Signed in, no saved ID: `create: true`, billing `email`, `name`, `phone` (left out when the API wouldn't take it),
+    `metadata` `{woo_customer_id, woo_site}`. No billing email: sent as a guest. Saved ID: `{id}` alone.
+  - Guest: `create: false` with what the order has of `email`, `name`, `phone`, so the payment page fills them in; no
+    customer is kept. None of them: no `customer`.
   - The ID in the answer is saved whatever the outcome, on a replay too.
   - Customer data never stops a payment. A 400, 404 or 422 with `param` `customer` or `customer.*` is sent again under a
-    new key (a refusal is kept under its key), and the token isn't spent: refused email next to an ID → the ID alone; ID
-    gone or refused → forgotten, details; refused details → no customer, the next order tries again.
+    new key (a refusal is kept under its key), and the token isn't spent: ID gone or refused → forgotten, `create: true`
+    details; refused `create: true` details → `create: false` without the refused field (none left → no `customer`);
+    refused `create: false` → no `customer`. The next order tries again.
   - An open hosted payment sent again keeps what it was made with (`_routable_customer_sent`), so its key still answers;
     a changed billing email moves it to the next attempt. A card fields token sent again after the ID was saved gets
     `idempotency_key_reused`: nothing's left to replay, and the shopper is asked for the card again.
@@ -327,7 +330,6 @@ All values are strings (`yes`/`no` for switches), read and written only through 
 | `color_primary`, `color_background`, `color_text`, `color_text_secondary`, `color_placeholder`, `color_border`, `color_danger` | Inline | '' | The light set: `#rgb` / `#rrggbb`, '' = the fields' own |
 | The same keys ending `_dark` | Inline | '' | The dark set. The theme shows and sends its own set, `auto` both; the other keeps its values |
 | `send_items` | Checkout | `yes` | Send the order breakdown when exact |
-| `save_customers` | Checkout | `yes` | Name a customer on signed-in shoppers' payments; off sends none and keeps saved IDs |
 | `webhook_endpoint_id` | Webhooks | '' | `we_…` |
 | `webhook_secret` | Webhooks | '' | `whsec_…`, redacted in debug output |
 | `debug_log` | Advanced | `no` | Info lines in the log |

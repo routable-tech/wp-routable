@@ -1,6 +1,6 @@
 <?php
 /**
- * Signed-in shoppers as Routable customers.
+ * Signed-in shoppers as Routable customers, and guests' details on their payments.
  *
  * @package Routable\Woo
  */
@@ -21,13 +21,17 @@ use Routable\Woo\Settings\Options;
  * in one mode, so another connection never sends it, and connecting back finds it again. Rolling a key keeps the
  * account, so it keeps the customers. Deleting the plugin deletes the IDs, unless the merchant chose to keep its data.
  *
- * - No saved ID: the order's billing email, name and phone, and metadata `{woo_customer_id, woo_site}`.
- * - A saved ID: the ID and the billing email, which Routable updates.
+ * - Signed in, no saved ID: `create: true` with the order's billing email, name and phone, and metadata
+ *   `{woo_customer_id, woo_site}`. Without an email, which a new customer needs, as if not kept (below).
+ * - Signed in, a saved ID: the ID alone.
+ * - No customer kept (a guest, or no account connected): `create: false` with the billing email, name and phone, so the
+ *   payment page fills them in; nothing when the order has none of them.
+ * - Only what the order has is sent: never a blank field, nor a phone the API wouldn't take.
  * - Customer data never stops a payment ({@see self::next()}).
  *
  * Email, name and phone are never logged.
  *
- * @phpstan-type CustomerParam array{id?: string, email?: string, name?: string, phone?: string, metadata?: array<string, string>}
+ * @phpstan-type CustomerParam array{create?: bool, id?: string, email?: string, name?: string, phone?: string, metadata?: array<string, string>}
  */
 final class Customers {
 
@@ -67,39 +71,30 @@ final class Customers {
 	 * @phpstan-return CustomerParam|null
 	 */
 	public function for_order( \WC_Order $order ): ?array {
-		if ( ! $this->applies( $order ) ) {
-			return null;
+		if ( ! $this->keeps( $order ) ) {
+			return self::not_kept( $order );
 		}
 		$id = $this->saved_id( $order );
-		if ( '' === $id ) {
-			return self::details( $order );
-		}
-		$email = trim( (string) $order->get_billing_email() );
 
-		return '' === $email ? array( 'id' => $id ) : array(
-			'id'    => $id,
-			'email' => $email,
-		);
+		return '' === $id ? self::details( $order ) : array( 'id' => $id );
 	}
 
 	/**
 	 * What sending the order's open hosted payment again sends: what it was made with, so the same idempotency key
-	 * still answers (the ID saved since would change the request), unless the billing email changed.
+	 * still answers (the ID saved since would change the request), unless the billing email changed, or the customer is
+	 * no longer kept. A guest's payment made before guests sent their details sends none still.
 	 *
 	 * @param \WC_Order $order The order.
 	 * @return array<string, string|array<string, string>>|null Null for no customer.
 	 * @phpstan-return CustomerParam|null
 	 */
 	public function for_open_payment( \WC_Order $order ): ?array {
-		if ( ! $this->applies( $order ) ) {
-			return null;
-		}
 		$raw = (string) $order->get_meta( OrderMeta::CUSTOMER_SENT );
-		if ( self::SENT_NONE === $raw ) {
+		if ( self::SENT_NONE === $raw || ( '' === $raw && ! $this->keeps( $order ) ) ) {
 			return null;
 		}
 		$sent = self::read_back( json_decode( $raw, true ) );
-		if ( null === $sent ) {
+		if ( null === $sent || ( ! $this->keeps( $order ) && ! array_key_exists( 'create', $sent ) ) ) {
 			return $this->for_order( $order );
 		}
 		$email = $sent['email'] ?? null;
@@ -115,9 +110,7 @@ final class Customers {
 	 * @phpstan-param CustomerParam|null $sent
 	 */
 	public function pin( \WC_Order $order, ?array $sent ): void {
-		if ( $this->applies( $order ) ) {
-			$order->update_meta_data( OrderMeta::CUSTOMER_SENT, null === $sent ? self::SENT_NONE : (string) wp_json_encode( $sent ) );
-		}
+		$order->update_meta_data( OrderMeta::CUSTOMER_SENT, null === $sent ? self::SENT_NONE : (string) wp_json_encode( $sent ) );
 	}
 
 	/**
@@ -151,29 +144,35 @@ final class Customers {
 	}
 
 	/**
-	 * What to send after a refusal ({@see self::is_refusal()}). Each step sends less, so it ends:
-	 * - a refused email next to an ID: the ID alone;
+	 * What to send after a refusal ({@see self::is_refusal()}). Each step sends less, so it ends after three
+	 * ({@see PaymentProcessor::MAX_CALLS}):
 	 * - an ID that's gone or refused: it's forgotten, and the details make a new customer;
-	 * - refused details: no customer. The payment goes on as a guest's and the next order tries again.
+	 * - a new customer refused: who's paying with no customer kept, without the field refused (metadata never goes);
+	 * - who's paying refused: none. The payment goes on as a guest's and the next order tries again.
 	 *
 	 * @param \WC_Order         $order The order.
 	 * @param array             $sent  What was sent.
 	 * @phpstan-param CustomerParam $sent
 	 * @param RoutableException $e     The refusal.
-	 * @return array<string, string|array<string, string>>|null Null for no customer.
+	 * @return array<string, bool|string|array<string, string>>|null Null for no customer.
 	 * @phpstan-return CustomerParam|null
 	 */
 	public function next( \WC_Order $order, array $sent, RoutableException $e ): ?array {
-		if ( ! isset( $sent['id'] ) ) {
+		if ( isset( $sent['id'] ) ) {
+			delete_user_meta( (int) $order->get_customer_id(), $this->meta_key() );
+
+			return self::details( $order );
+		}
+		if ( true !== ( $sent['create'] ?? null ) ) {
 			return null;
 		}
-		$gone = $e instanceof ApiException && 'customer_not_found' === $e->errorCode;
-		if ( ! $gone && isset( $sent['email'] ) ) {
-			return array( 'id' => $sent['id'] );
+		$customer = self::not_kept( $order );
+		$refused  = $e instanceof ApiException ? substr( (string) $e->param, strlen( 'customer.' ) ) : '';
+		if ( null !== $customer && in_array( $refused, array( 'email', 'name', 'phone' ), true ) ) {
+			unset( $customer[ $refused ] );
 		}
-		delete_user_meta( (int) $order->get_customer_id(), $this->meta_key() );
 
-		return self::details( $order );
+		return null === $customer || array( 'create' => false ) === $customer ? null : $customer;
 	}
 
 	/**
@@ -187,10 +186,16 @@ final class Customers {
 		if ( ! is_array( $saved ) || array() === $saved ) {
 			return null;
 		}
-		if ( array() !== array_diff( array_keys( $saved ), array( 'id', 'email', 'name', 'phone', 'metadata' ) ) ) {
+		if ( array() !== array_diff( array_keys( $saved ), array( 'create', 'id', 'email', 'name', 'phone', 'metadata' ) ) ) {
 			return null;
 		}
 		$customer = array();
+		if ( array_key_exists( 'create', $saved ) ) {
+			if ( ! is_bool( $saved['create'] ) ) {
+				return null;
+			}
+			$customer['create'] = $saved['create'];
+		}
 		if ( array_key_exists( 'id', $saved ) ) {
 			if ( ! is_string( $saved['id'] ) ) {
 				return null;
@@ -233,12 +238,12 @@ final class Customers {
 	}
 
 	/**
-	 * Whether the order's payments name a customer.
+	 * Whether the order's payments name a customer kept: a signed-in shopper's, with an account connected.
 	 *
 	 * @param \WC_Order $order The order.
 	 */
-	private function applies( \WC_Order $order ): bool {
-		return $this->options->yes( Options::SAVE_CUSTOMERS ) && (int) $order->get_customer_id() > 0 && '' !== $this->options->get( Options::ACCOUNT_ID );
+	private function keeps( \WC_Order $order ): bool {
+		return (int) $order->get_customer_id() > 0 && '' !== $this->options->get( Options::ACCOUNT_ID );
 	}
 
 	/**
@@ -260,32 +265,72 @@ final class Customers {
 	}
 
 	/**
-	 * What makes a new customer. The API requires an email.
+	 * Who's paying with no customer kept (`create: false`): what the order has of the email, name and phone. Never
+	 * metadata, which belongs to a customer kept.
 	 *
 	 * @param \WC_Order $order The order.
-	 * @return array<string, string|array<string, string>>|null Null without an email.
+	 * @return array<string, string|false>|null Null when the order has none of them.
 	 * @phpstan-return CustomerParam|null
 	 */
-	private static function details( \WC_Order $order ): ?array {
-		$email = trim( (string) $order->get_billing_email() );
-		if ( '' === $email ) {
-			return null;
+	private static function not_kept( \WC_Order $order ): ?array {
+		$customer = self::contact( $order );
+
+		return array() === $customer ? null : array( 'create' => false ) + $customer;
+	}
+
+	/**
+	 * What the order has of the billing email, name and phone, each only when there is one.
+	 *
+	 * @param \WC_Order $order The order.
+	 * @return array{email?: string, name?: string, phone?: string}
+	 */
+	private static function contact( \WC_Order $order ): array {
+		$contact = array();
+		$email   = trim( (string) $order->get_billing_email() );
+		if ( '' !== $email ) {
+			$contact['email'] = $email;
 		}
-		$customer = array( 'email' => $email );
-		$name     = mb_substr( trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ), 0, self::MAX_NAME );
+		$name = self::name( $order );
 		if ( '' !== $name ) {
-			$customer['name'] = $name;
+			$contact['name'] = $name;
 		}
 		$phone = trim( (string) $order->get_billing_phone() );
 		if ( self::valid_phone( $phone ) ) {
-			$customer['phone'] = $phone;
+			$contact['phone'] = $phone;
 		}
-		$customer['metadata'] = array(
-			'woo_customer_id' => (string) $order->get_customer_id(),
-			'woo_site'        => StatusSync::site(),
-		);
 
-		return $customer;
+		return $contact;
+	}
+
+	/**
+	 * The billing name, cut to what the API takes; '' for none.
+	 *
+	 * @param \WC_Order $order The order.
+	 */
+	private static function name( \WC_Order $order ): string {
+		return mb_substr( trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ), 0, self::MAX_NAME );
+	}
+
+	/**
+	 * What makes a new customer (`create: true`): the order's email, name and phone, and metadata. A new customer needs an
+	 * email: without one, who's paying is sent with no customer kept.
+	 *
+	 * @param \WC_Order $order The order.
+	 * @return array<string, bool|string|array<string, string>>|null Null when the order has nothing to send.
+	 * @phpstan-return CustomerParam|null
+	 */
+	private static function details( \WC_Order $order ): ?array {
+		$contact = self::contact( $order );
+		if ( ! isset( $contact['email'] ) ) {
+			return self::not_kept( $order );
+		}
+
+		return array( 'create' => true ) + $contact + array(
+			'metadata' => array(
+				'woo_customer_id' => (string) $order->get_customer_id(),
+				'woo_site'        => StatusSync::site(),
+			),
+		);
 	}
 
 	/**

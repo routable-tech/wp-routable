@@ -69,7 +69,6 @@ final class Options {
 	public const METHOD_BANCONTACT         = 'method_bancontact';
 	public const METHOD_P24                = 'method_p24';
 	public const METHOD_TRUSTLY            = 'method_trustly';
-	public const SAVE_CUSTOMERS            = 'save_customers';
 
 	// Webhooks tab.
 	public const WEBHOOK_ENDPOINT_ID = 'webhook_endpoint_id';
@@ -128,7 +127,6 @@ final class Options {
 		self::METHOD_BANCONTACT         => 'no',
 		self::METHOD_P24                => 'no',
 		self::METHOD_TRUSTLY            => 'no',
-		self::SAVE_CUSTOMERS            => 'yes',
 		self::WEBHOOK_ENDPOINT_ID       => '',
 		self::WEBHOOK_SECRET            => '',
 		self::DEBUG_LOG                 => 'no',

@@ -812,6 +812,7 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	 */
 	private static function details(): array {
 		return array(
+			'create'   => true,
 			'email'    => 'ada@example.com',
 			'name'     => 'Ada Lovelace',
 			'phone'    => '+44 20 7946 0000',
@@ -873,7 +874,7 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	}
 
 	/**
-	 * A guest pays as before.
+	 * A guest with no email sends no customer.
 	 *
 	 * @param string $integration The integration.
 	 */
@@ -885,6 +886,37 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 
 		$this->assertSame( array( null ), $this->customers_sent() );
 		$this->assertSame( array(), $this->user_meta );
+	}
+
+	/**
+	 * A guest's email and name go with the payment, with no customer kept: the payment page shows them.
+	 *
+	 * @param string $integration The integration.
+	 */
+	#[DataProvider( 'integrations' )]
+	public function testAGuestSendsTheirDetails( string $integration ): void {
+		$this->answer( $integration );
+		$order = $this->shopper_order();
+		$order->set_customer_id( 0 );
+
+		$this->pay( $integration, $order );
+
+		$this->assertSame( array( self::not_kept() ), $this->customers_sent() );
+		$this->assertSame( array(), $this->user_meta );
+	}
+
+	/**
+	 * What a payment with no customer kept sends.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function not_kept(): array {
+		return array(
+			'create' => false,
+			'email'  => 'ada@example.com',
+			'name'   => 'Ada Lovelace',
+			'phone'  => '+44 20 7946 0000',
+		);
 	}
 
 	/**
@@ -903,42 +935,18 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	}
 
 	/**
-	 * A saved ID goes with the email only.
+	 * A saved ID goes alone.
 	 *
 	 * @param string $integration The integration.
 	 */
 	#[DataProvider( 'integrations' )]
-	public function testASavedIdSendsTheIdAndEmail( string $integration ): void {
+	public function testASavedIdSendsTheIdAlone( string $integration ): void {
 		$this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ] = self::CUSTOMER;
 		$this->answer( $integration, array( 'customer' => self::CUSTOMER ) );
 
 		$this->pay( $integration, $this->shopper_order() );
 
-		$this->assertSame(
-			array(
-				array(
-					'id'    => self::CUSTOMER,
-					'email' => 'ada@example.com',
-				),
-			),
-			$this->customers_sent()
-		);
-	}
-
-	/**
-	 * The setting off.
-	 *
-	 * @param string $integration The integration.
-	 */
-	#[DataProvider( 'integrations' )]
-	public function testTheSettingOffSendsAndSavesNothing( string $integration ): void {
-		$this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ] = self::CUSTOMER;
-		$this->answer( $integration );
-
-		$this->pay( $integration, $this->shopper_order(), array( Options::SAVE_CUSTOMERS => 'no' ) );
-
-		$this->assertSame( array( null ), $this->customers_sent() );
-		$this->assertSame( self::CUSTOMER, $this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ], 'A saved ID is kept.' );
+		$this->assertSame( array( array( 'id' => self::CUSTOMER ) ), $this->customers_sent() );
 	}
 
 	/**
@@ -965,36 +973,62 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	}
 
 	/**
-	 * A refused email with a saved ID.
+	 * A saved ID refused for another reason than being gone: forgotten, and a new customer made from the details.
 	 *
 	 * @param string $integration The integration.
 	 */
 	#[DataProvider( 'integrations' )]
-	public function testARefusedEmailKeepsTheCustomer( string $integration ): void {
+	public function testARefusedIdMakesANewCustomer( string $integration ): void {
 		$this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ] = self::CUSTOMER;
-		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'invalid_email', 'customer.email' );
-		$this->answer( $integration, array( 'customer' => self::CUSTOMER ) );
+		$this->api->error( 'POST /payments', 400, 'invalid_request_error', 'invalid_request', 'customer' );
+		$this->answer( $integration, array( 'customer' => self::NEW_CUSTOMER ) );
 
 		$this->pay( $integration, $this->shopper_order() );
 
-		$this->assertSame( array( 'id' => self::CUSTOMER ), $this->customers_sent()[1] );
-		$this->assertSame( self::CUSTOMER, $this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ] );
+		$this->assertSame( array( array( 'id' => self::CUSTOMER ), self::details() ), $this->customers_sent() );
+		$this->assertSame( self::NEW_CUSTOMER, $this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ] );
 	}
 
 	/**
-	 * Refused details: paid as a guest.
+	 * A guest's details refused: paid with none.
 	 *
 	 * @param string $integration The integration.
 	 */
 	#[DataProvider( 'integrations' )]
-	public function testRefusedDetailsPayAsAGuest( string $integration ): void {
+	public function testRefusedGuestDetailsPayWithNone( string $integration ): void {
+		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'invalid_email', 'customer.email' );
+		$this->answer( $integration );
+		$order = $this->shopper_order();
+		$order->set_customer_id( 0 );
+
+		$this->pay( $integration, $order );
+
+		$this->assertSame( array( self::not_kept(), null ), $this->customers_sent() );
+		$this->assertSame( 'pay_1', $order->get_meta( OrderMeta::PAYMENT_ID ) );
+		foreach ( array( 'ada@example.com', 'Lovelace', '7946' ) as $forbidden ) {
+			$this->assertStringNotContainsString( $forbidden, $this->log_text() );
+		}
+	}
+
+	/**
+	 * A new customer refused: paid with who's paying and no customer kept, without the field refused.
+	 *
+	 * @param string $integration The integration.
+	 */
+	#[DataProvider( 'integrations' )]
+	public function testRefusedDetailsPayWithNoCustomerKept( string $integration ): void {
 		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'invalid_name', 'customer.name' );
 		$this->answer( $integration );
 		$order = $this->shopper_order();
 
 		$this->pay( $integration, $order );
 
-		$this->assertSame( array( self::details(), null ), $this->customers_sent() );
+		$without_name = array(
+			'create' => false,
+			'email'  => 'ada@example.com',
+			'phone'  => '+44 20 7946 0000',
+		);
+		$this->assertSame( array( self::details(), $without_name ), $this->customers_sent() );
 		$this->assertSame( 'pay_1', $order->get_meta( OrderMeta::PAYMENT_ID ) );
 		$this->assertSame( array(), $this->user_meta );
 		$this->assertSame( '', $order->get_meta( OrderMeta::PENDING_REQUEST ) );
@@ -1095,13 +1129,7 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 		$this->pay( 'redirect', $order );
 
 		$sent = $this->customers_sent();
-		$this->assertSame(
-			array(
-				'id'    => self::CUSTOMER,
-				'email' => 'new@example.com',
-			),
-			$sent[2]
-		);
+		$this->assertSame( array( 'id' => self::CUSTOMER ), $sent[2], 'Made again with the ID saved since, alone.' );
 		$this->assertSame( 'pay_2', $order->get_meta( OrderMeta::PAYMENT_ID ) );
 		$this->assertContains( 'pay_1', StatusSync::canceled( $order ) );
 	}
@@ -1192,14 +1220,15 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 
 	public function testTheOrderLockOutlastsTheMostCallsOneAttemptMakes(): void {
 		// A lost card fields request the API now refuses, then the shop on redirect: the replay, the refresh of the
-		// open hosted payment, its cancel (the total changed), a create whose saved customer's email is refused, one
-		// whose customer is gone, one whose details are refused, one as a guest whose key was used, and the create again.
+		// open hosted payment, its cancel (the total changed), a create whose saved customer is gone, one whose new
+		// customer is refused, one whose details with none kept are refused, one as a guest whose key was used, and the
+		// create again.
 		$this->user_meta[ self::SHOPPER ][ self::CUSTOMER_KEY ] = self::CUSTOMER;
 		$this->api->server_error( 'POST /payments' )->server_error( 'POST /payments' )->server_error( 'POST /payments' );
 		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'card_token_expired' );
-		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'invalid_email', 'customer.email' );
 		$this->api->error( 'POST /payments', 404, 'invalid_request_error', 'customer_not_found', 'customer.id' );
 		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'invalid_name', 'customer.name' );
+		$this->api->error( 'POST /payments', 422, 'invalid_request_error', 'invalid_email', 'customer.email' );
 		$this->api->error( 'POST /payments', 409, 'invalid_request_error', 'idempotency_key_reused' );
 		$this->api->json( 'POST /payments', self::hosted( array( 'id' => 'pay_3' ) ), 201 );
 		$this->api->json( 'GET /payments/pay_1', self::payment_json() );
