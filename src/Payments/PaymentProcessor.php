@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Routable\Woo\Payments;
 
 use Routable\Woo\Vendor\Routable\Enum\PaymentStatus;
+use Routable\Woo\Vendor\Routable\Enum\PayMethod;
 use Routable\Woo\Vendor\Routable\Exception\ApiException;
 use Routable\Woo\Vendor\Routable\Exception\ConflictException;
 use Routable\Woo\Vendor\Routable\Exception\IdempotencyException;
@@ -424,8 +425,10 @@ final class PaymentProcessor {
 		}
 
 		$params = $this->params( $order );
-		if ( '' !== $method ) {
-			$params['payment_method'] = $method;
+		// The checkout's methods ({@see CheckoutMethods}) are the SDK's PayMethod values.
+		$pay_method = PayMethod::tryFrom( $method );
+		if ( null !== $pay_method && PayMethod::Unknown !== $pay_method ) {
+			$params['payment_method'] = $pay_method->value;
 		}
 		if ( '' !== $this->options->get( Options::CHECKOUT_BRAND ) ) {
 			$params['checkout_brand'] = $this->options->get( Options::CHECKOUT_BRAND );

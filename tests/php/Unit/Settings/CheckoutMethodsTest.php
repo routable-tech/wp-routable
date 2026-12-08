@@ -16,6 +16,7 @@ use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\FormFields;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Tests\TestCase;
+use Routable\Woo\Vendor\Routable\Enum\PayMethod;
 
 final class CheckoutMethodsTest extends TestCase {
 
@@ -44,6 +45,15 @@ final class CheckoutMethodsTest extends TestCase {
 		$this->assertSame( 'PayPal', CheckoutMethods::label( 'paypal' ) );
 		$this->assertSame( 'iDEAL | Wero', CheckoutMethods::label( 'ideal' ) );
 		$this->assertSame( 'P24', CheckoutMethods::label( 'p24' ) );
+	}
+
+	/** The payment's payment_method is sent only as an SDK PayMethod: a method that isn't one would go unsent. */
+	public function testEachMethodIsAPayMethodOfTheSdk(): void {
+		foreach ( CheckoutMethods::ids() as $id ) {
+			$method = PayMethod::tryFrom( $id );
+			$this->assertNotNull( $method, $id );
+			$this->assertNotSame( PayMethod::Unknown, $method, $id );
+		}
 	}
 
 	public function testOneOptionByDefault(): void {

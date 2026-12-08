@@ -80,7 +80,7 @@ final class PrefixedSdkTest extends TestCase {
 				array( 'require' ),
 				array(
 					'php'                   => '>=8.2',
-					'routable/routable-php' => '^0.1',
+					'routable/routable-php' => '^0.1.5', // customer.create false, for guests' details
 				),
 			),
 			'Strauss writes vendor-prefixed/' => array( array( 'extra', 'strauss', 'target_directory' ), 'vendor-prefixed' ),

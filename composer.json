@@ -6,7 +6,7 @@
     "license": "GPL-2.0-or-later",
     "require": {
         "php": ">=8.2",
-        "routable/routable-php": "^0.1"
+        "routable/routable-php": "^0.1.5"
     },
     "require-dev": {
         "brain/monkey": "^2.6",
