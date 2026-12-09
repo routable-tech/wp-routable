@@ -62,6 +62,15 @@ final class OrderMeta {
 	 */
 	public const CUSTOMER_SENT = '_routable_customer_sent';
 
+	/**
+	 * The voucher the current payment waits on, as JSON ({@see Voucher}): what the customer pays, to whom and by when,
+	 * shown on the order while it waits.
+	 */
+	public const VOUCHER = '_routable_voucher';
+
+	/** The method the customer is paying the current payment with, as its cards last said (a {@see \Routable\Woo\Settings\Method} ID). */
+	public const PAYING_WITH = '_routable_paying_with';
+
 	/** Up to 50 most recent event IDs (`evt_…`) applied to this order, comma separated: webhook dedupe. */
 	public const HANDLED_EVENTS = '_routable_handled_events';
 

@@ -33,17 +33,23 @@ final class PaymentLogos {
 		'maestro'    => 'Maestro',
 		'apple-pay'  => 'Apple Pay',
 		'google-pay' => 'Google Pay',
+		'amazon_pay' => 'Amazon Pay',
+		'cashapp'    => 'Cash App Pay',
+		'kakao_pay'  => 'Kakao Pay',
 		'klarna'     => 'Klarna',
+		'afterpay'   => 'Afterpay / Clearpay',
+		'affirm'     => 'Affirm',
 		'ideal'      => 'iDEAL | Wero',
 		'bancontact' => 'Bancontact',
 		'p24'        => 'P24',
 		'trustly'    => 'Trustly',
+		'multibanco' => 'Multibanco',
 	);
 
 	/** How many logos each category takes from {@see self::CHOICES}, in order. */
 	private const CARDS   = 8;
-	private const WALLETS = 2;
-	private const LATER   = 1;
+	private const WALLETS = 5;
+	private const LATER   = 3;
 
 	/**
 	 * Logo ID => brand name, in display order.

@@ -32,22 +32,48 @@ final class PaymentLogosTest extends TestCase {
 
 	public function testTheChoicesInDisplayOrder(): void {
 		$this->assertSame(
-			array( 'visa', 'mastercard', 'amex', 'discover', 'diners', 'jcb', 'unionpay', 'maestro', 'apple-pay', 'google-pay', 'klarna', 'ideal', 'bancontact', 'p24', 'trustly' ),
+			array(
+				'visa',
+				'mastercard',
+				'amex',
+				'discover',
+				'diners',
+				'jcb',
+				'unionpay',
+				'maestro',
+				'apple-pay',
+				'google-pay',
+				'amazon_pay',
+				'cashapp',
+				'kakao_pay',
+				'klarna',
+				'afterpay',
+				'affirm',
+				'ideal',
+				'bancontact',
+				'p24',
+				'trustly',
+				'multibanco',
+			),
 			array_keys( PaymentLogos::choices() )
 		);
 		$this->assertSame( 'Visa', PaymentLogos::choices()['visa'] );
 		$this->assertSame( 'Apple Pay', PaymentLogos::choices()['apple-pay'] );
 		$this->assertSame( 'iDEAL | Wero', PaymentLogos::choices()['ideal'] );
 		$this->assertSame( 'P24', PaymentLogos::choices()['p24'] );
+		$this->assertSame( 'Afterpay / Clearpay', PaymentLogos::choices()['afterpay'] );
+		$this->assertSame( 'Cash App Pay', PaymentLogos::choices()['cashapp'] );
+		$this->assertSame( 'Kakao Pay', PaymentLogos::choices()['kakao_pay'] );
+		$this->assertSame( 'Multibanco', PaymentLogos::choices()['multibanco'] );
 	}
 
 	public function testTheCategoriesAndWhatIsInEach(): void {
 		$this->assertSame(
 			array(
 				'Cards'              => array( 'visa', 'mastercard', 'amex', 'discover', 'diners', 'jcb', 'unionpay', 'maestro' ),
-				'Wallets'            => array( 'apple-pay', 'google-pay' ),
-				'Buy now, pay later' => array( 'klarna' ),
-				'Bank payments'      => array( 'ideal', 'bancontact', 'p24', 'trustly' ),
+				'Wallets'            => array( 'apple-pay', 'google-pay', 'amazon_pay', 'cashapp', 'kakao_pay' ),
+				'Buy now, pay later' => array( 'klarna', 'afterpay', 'affirm' ),
+				'Bank payments'      => array( 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco' ),
 			),
 			array_map( 'array_keys', array_column( PaymentLogos::categories(), 'choices', 'label' ) )
 		);

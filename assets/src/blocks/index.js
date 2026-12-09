@@ -172,7 +172,20 @@ if ( Array.isArray( data.notices ) ) {
  * server sent its data (`getSetting( 'routable_{method}_data' )`): only while the shop chooses methods and ticked it.
  * No fields: Place order goes to the payment page, which starts the method at once.
  */
-const METHODS = [ 'paypal', 'klarna', 'ideal', 'bancontact', 'p24', 'trustly' ];
+const METHODS = [
+	'paypal',
+	'klarna',
+	'afterpay',
+	'affirm',
+	'amazon_pay',
+	'cashapp',
+	'kakao_pay',
+	'ideal',
+	'bancontact',
+	'p24',
+	'trustly',
+	'multibanco',
+];
 
 /**
  * A method's label: its logo (decorative: the name follows), then its name.

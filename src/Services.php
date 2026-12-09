@@ -21,6 +21,7 @@ use Routable\Woo\Frontend\Assets;
 use Routable\Woo\Frontend\ReturnPage;
 use Routable\Woo\Payments\Customers;
 use Routable\Woo\Payments\ManualRefundNote;
+use Routable\Woo\Payments\PayLaterOrders;
 use Routable\Woo\Payments\OrderLock;
 use Routable\Woo\Payments\PaymentProcessor;
 use Routable\Woo\Payments\Refunds;
@@ -164,6 +165,7 @@ final class Services {
 			$this->return_page(),
 			$this->assets(),
 			new ManualRefundNote(),
+			new PayLaterOrders(),
 		);
 	}
 }

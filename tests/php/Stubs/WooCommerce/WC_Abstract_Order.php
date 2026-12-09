@@ -86,6 +86,24 @@ class WC_Abstract_Order extends WC_Data {
 		return is_array( $status ) ? in_array( $this->get_status(), $status, true ) : $this->get_status() === $status;
 	}
 
+	/**
+	 * When the order was made (WooCommerce's WC_DateTime extends DateTime); null when not set.
+	 *
+	 * @return \DateTimeInterface|null
+	 */
+	public function get_date_created() {
+		$date = $this->get_prop( 'date_created' );
+
+		return $date instanceof \DateTimeInterface ? $date : null;
+	}
+
+	/**
+	 * @param \DateTimeInterface|null $date When it was made.
+	 */
+	public function set_date_created( $date ) {
+		$this->set_prop( 'date_created', $date );
+	}
+
 	public function get_currency() {
 		return (string) $this->get_prop( 'currency' );
 	}

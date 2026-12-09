@@ -79,7 +79,7 @@ final class GatewayTest extends AdminTestCase {
 		$html  = $this->gateway( array( Options::PAYMENT_LOGOS => 'visa' ) )->generate_routable_logos_html( Options::PAYMENT_LOGOS, $field );
 
 		$this->assertStringContainsString( 'data-routable-logos', $html );
-		$this->assertSame( 15, substr_count( $html, 'name="woocommerce_routable_payment_logos[]"' ) );
+		$this->assertSame( 21, substr_count( $html, 'name="woocommerce_routable_payment_logos[]"' ) );
 		$this->assertMatchesRegularExpression( '/value="visa" checked/', $html );
 		$this->assertDoesNotMatchRegularExpression( '/value="amex" checked/', $html );
 	}

@@ -42,7 +42,7 @@ use Routable\Woo\Webhooks\EventHandler;
  */
 final class WebhookController implements Registrable {
 
-	public const NAMESPACE = 'routable/v1';
+	public const ROUTE_NAMESPACE = 'routable/v1';
 
 	public const ROUTE = '/webhook';
 
@@ -65,7 +65,7 @@ final class WebhookController implements Registrable {
 	 */
 	public function register_routes(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::ROUTE_NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,

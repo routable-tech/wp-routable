@@ -15,6 +15,8 @@ use Routable\Woo\Vendor\Routable\Exception\RoutableException;
 use Routable\Woo\Vendor\Routable\Resource\Payment;
 use Routable\Woo\Api\ClientFactory;
 use Routable\Woo\Api\NotConnectedException;
+use Routable\Woo\Settings\CheckoutMethods;
+use Routable\Woo\Settings\Method;
 use Routable\Woo\Support\LogContext;
 use Routable\Woo\Support\Logger;
 
@@ -41,7 +43,12 @@ use Routable\Woo\Support\Logger;
  *   and the return page can't each complete it, and only while the payment is still the stored order's current
  *   one; an approval left undone (lock busy, or the order changed meanwhile) makes {@see self::sync()} and
  *   {@see self::adopt()} throw {@see OrderBusyException}, so the webhook is answered 409 and delivered again;
- * - always saves {@see OrderMeta::PAYMENT_STATUS} and the livemode of the current payment.
+ * - a voucher to pay later ({@see Voucher}, `requires_action` with `next_action.voucher`): kept on the order, which
+ *   waits `on-hold` (from pending, or failed when paid again) under the same lock, with a private note of what's paid
+ *   to whom and by when. WooCommerce never cancels an on-hold order as unpaid, and takes its stock while it waits; when
+ *   the voucher then goes unpaid and the order fails, its stock is put back ({@see self::transition()});
+ * - always saves {@see OrderMeta::PAYMENT_STATUS}, the livemode of the current payment and the method its customer
+ *   is paying with ({@see OrderMeta::PAYING_WITH}).
  *
  * `requires_capture` waits: the API captures automatic payments right after approval, and a capture that keeps
  * failing ends the payment `failed`, so the order is paid only on `succeeded`.
@@ -53,6 +60,9 @@ final class StatusSync {
 
 	/** How long the status lock holds if never released: one order save, far below a request's life. */
 	private const STATUS_LOCK_TTL = 30;
+
+	/** The order statuses a voucher puts on hold: waiting for payment. */
+	private const HOLDABLE = array( 'pending', 'failed' );
 
 	/** Earlier payment IDs kept per order. */
 	private const EARLIER_KEPT = 20;
@@ -101,6 +111,7 @@ final class StatusSync {
 
 		$order->update_meta_data( OrderMeta::PAYMENT_STATUS, $payment->status->value );
 		$order->update_meta_data( OrderMeta::LIVEMODE, $payment->livemode ? 'yes' : 'no' );
+		self::keep_paying_with( $order, $payment );
 
 		if ( Outcome::Approved === $outcome && ! self::is_paid( $order ) ) {
 			$this->transition( $order, $payment, $outcome );
@@ -108,6 +119,11 @@ final class StatusSync {
 			$this->logger->warning( 'A payment failed on a paid order; the order is unchanged.', self::context( $order, $payment ) );
 		} elseif ( Outcome::Failed === $outcome && ! $order->has_status( 'failed' ) ) {
 			$this->transition( $order, $payment, $outcome );
+		} elseif ( Outcome::Action === $outcome && ! self::is_paid( $order ) ) {
+			$voucher = Voucher::of_payment( $payment );
+			if ( null !== $voucher ) {
+				$this->hold( $order, $payment, $voucher );
+			}
 		}
 		$order->save();
 
@@ -322,13 +338,96 @@ final class StatusSync {
 				$order->payment_complete( $payment->id );
 				$this->logger->info( 'Order paid.', self::context( $order, $payment ) );
 			} elseif ( ! $latest->has_status( 'failed' ) ) {
+				$held = $latest->has_status( 'on-hold' );
 				/* translators: 1: the payment ID, pay_…; 2: why it failed. */
 				$order->update_status( 'failed', sprintf( __( 'Routable payment %1$s failed: %2$s', 'wp-routable' ), $payment->id, self::message_of( $payment ) ) );
+				if ( $held ) {
+					// WooCommerce took the stock when the order went on hold, and gives it back only to cancelled or pending orders.
+					wc_maybe_increase_stock_levels( $order_id );
+				}
 				$this->logger->info( 'Order failed.', self::context( $order, $payment ) );
 			}
 			$order->save();
 		} finally {
 			$this->locks->release( $order_id, OrderLock::STATUS );
+		}
+	}
+
+	/**
+	 * Keeps the voucher the order's current payment waits on, and puts a pending (or failed) order on hold under the
+	 * status lock, after reading it again: only while it's unpaid, still waiting for payment and the payment is still
+	 * its current one. An order on hold already only has its voucher brought up to date. When another request holds the
+	 * lock, it's left for a retry ({@see self::settled()}).
+	 *
+	 * @param \WC_Order $order   The order.
+	 * @param Payment   $payment Its current payment.
+	 * @param Voucher   $voucher What the payment waits on.
+	 */
+	private function hold( \WC_Order $order, Payment $payment, Voucher $voucher ): void {
+		if ( $order->has_status( 'on-hold' ) ) {
+			$voucher->save_on( $order );
+
+			return;
+		}
+		if ( ! $order->has_status( self::HOLDABLE ) ) {
+			return;
+		}
+		$order_id = (int) $order->get_id();
+		if ( ! $this->locks->acquire( $order_id, self::STATUS_LOCK_TTL, OrderLock::STATUS ) ) {
+			$this->deferred = true;
+			$this->logger->info( 'Order status left to the request already applying it.', self::context( $order, $payment ) );
+
+			return;
+		}
+
+		try {
+			$stored = wc_get_order( $order_id );
+			$latest = $stored instanceof \WC_Order ? $stored : $order;
+			if ( self::is_paid( $latest ) || ! $latest->has_status( self::HOLDABLE ) || (string) $latest->get_meta( OrderMeta::PAYMENT_ID ) !== $payment->id ) {
+				$this->logger->info( 'Order not put on hold: the order changed meanwhile.', self::context( $order, $payment ) );
+
+				return;
+			}
+			$voucher->save_on( $order );
+			$order->update_status( 'on-hold', self::hold_note( $payment, $voucher ) );
+			$this->logger->info( 'Order on hold: the customer pays later with a voucher.', self::context( $order, $payment ) );
+		} finally {
+			$this->locks->release( $order_id, OrderLock::STATUS );
+		}
+	}
+
+	/**
+	 * The private note of an order put on hold: what the customer pays, to whom and by when. Never the link.
+	 *
+	 * @param Payment $payment The payment.
+	 * @param Voucher $voucher Its voucher.
+	 */
+	private static function hold_note( Payment $payment, Voucher $voucher ): string {
+		$by = $voucher->expires_at->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i' ) . ' UTC';
+		if ( '' === $voucher->entity ) {
+			/* translators: 1: the payment ID, pay_…; 2: the method, e.g. Multibanco; 3: the reference; 4: the amount and currency; 5: the date and time it can no longer be paid. */
+			return sprintf( __( 'Waiting for the customer to pay Routable payment %1$s with %2$s: reference %3$s, %4$s, by %5$s.', 'wp-routable' ), $payment->id, $voucher->method_name(), $voucher->reference, $voucher->amount_text(), $by );
+		}
+
+		/* translators: 1: the payment ID, pay_…; 2: the method, e.g. Multibanco; 3: the entity paid; 4: the reference; 5: the amount and currency; 6: the date and time it can no longer be paid. */
+		return sprintf( __( 'Waiting for the customer to pay Routable payment %1$s with %2$s: entity %3$s, reference %4$s, %5$s, by %6$s.', 'wp-routable' ), $payment->id, $voucher->method_name(), $voucher->entity, $voucher->reference, $voucher->amount_text(), $by );
+	}
+
+	/**
+	 * Keeps the method the customer is paying the order's current payment with: its last card's, when that's a method
+	 * besides card this plugin knows; none otherwise.
+	 *
+	 * @param \WC_Order $order   The order.
+	 * @param Payment   $payment Its current payment.
+	 */
+	private static function keep_paying_with( \WC_Order $order, Payment $payment ): void {
+		$cards  = $payment->cards;
+		$last   = end( $cards );
+		$source = false === $last ? '' : $last->source->value;
+		if ( CheckoutMethods::CARD !== $source && null !== Method::find( $source ) ) {
+			$order->update_meta_data( OrderMeta::PAYING_WITH, $source );
+		} else {
+			$order->delete_meta_data( OrderMeta::PAYING_WITH );
 		}
 	}
 

@@ -112,6 +112,7 @@ abstract class PaymentsTestCase extends TestCase {
 		Functions\when( 'wc_get_logger' )->justReturn( $logger );
 		Functions\when( 'wp_cache_delete' )->justReturn( true );
 		Functions\when( 'wp_json_encode' )->alias( static fn ( $data ) => json_encode( $data ) );
+		Functions\when( 'wp_parse_url' )->alias( static fn ( string $url, int $component = -1 ) => parse_url( $url, $component ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- The real function's behaviour.
 		$this->wpdb      = new FakeWpdb();
 		$GLOBALS['wpdb'] = $this->wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- No WordPress here: the test's database.
 		$this->stored    = array();

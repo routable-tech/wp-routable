@@ -113,6 +113,12 @@ final class PluginTest extends TestCase {
 		}
 	}
 
+	public function testOrdersPaidLaterAreLookedAfter(): void {
+		$classes = array_map( 'get_class', $this->boot()->services()->components() );
+
+		$this->assertContains( \Routable\Woo\Payments\PayLaterOrders::class, $classes );
+	}
+
 	public function testAddGatewayAppendsTheGatewayClassAndEveryMethodsGateway(): void {
 		Functions\stubTranslationFunctions();
 		Functions\when( 'get_option' )->justReturn( false );
@@ -123,7 +129,7 @@ final class PluginTest extends TestCase {
 		$methods = array_slice( $gateways, 2 );
 		$this->assertContainsOnlyInstancesOf( MethodGateway::class, $methods );
 		$this->assertSame(
-			array( 'routable_paypal', 'routable_klarna', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly' ),
+			array( 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco' ),
 			array_map( static fn ( MethodGateway $g ): string => $g->id, $methods ),
 			'always, so their orders can be refunded whatever is shown at checkout now'
 		);

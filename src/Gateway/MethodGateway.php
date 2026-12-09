@@ -44,8 +44,7 @@ final class MethodGateway extends Gateway {
 		$this->has_fields         = false;
 		$this->supports           = array( 'products', 'refunds' );
 		$this->title              = $label;
-		/* translators: %s: the payment method, e.g. PayPal. */
-		$this->description = sprintf( __( 'You\'ll be taken to %s to pay.', 'wp-routable' ), $label );
+		$this->description        = CheckoutMethods::description( $method );
 
 		$this->init_form_fields();
 		$this->init_settings();
@@ -86,7 +85,7 @@ final class MethodGateway extends Gateway {
 	 * @return bool
 	 */
 	public function is_available() {
-		return 'yes' === $this->enabled && CheckoutMethods::at_checkout( $this->services()->options(), $this->method );
+		return 'yes' === $this->enabled && CheckoutMethods::at_checkout( $this->services()->options(), $this->method, CheckoutMethods::currency() );
 	}
 
 	/**

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Tests\Unit\Gateway;
 
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Gateway\Gateway;
 use Routable\Woo\Gateway\MethodGateway;
@@ -27,6 +28,16 @@ final class MethodGatewayTest extends AdminTestCase {
 		Options::ACCOUNT_ID       => 'acct_1',
 		Options::CHECKOUT_METHODS => 'choose',
 	);
+
+	/** The shop's currency, as get_woocommerce_currency() answers. */
+	private string $currency = 'EUR';
+
+	protected function setUp(): void {
+		parent::setUp();
+		$this->currency = 'EUR';
+		Functions\when( 'get_query_var' )->justReturn( '' );
+		Functions\when( 'get_woocommerce_currency' )->alias( fn (): string => $this->currency );
+	}
 
 	/**
 	 * Saves settings.
@@ -47,6 +58,12 @@ final class MethodGatewayTest extends AdminTestCase {
 		yield 'bancontact' => array( 'bancontact', 'routable_bancontact', 'Bancontact' );
 		yield 'p24' => array( 'p24', 'routable_p24', 'P24' );
 		yield 'trustly' => array( 'trustly', 'routable_trustly', 'Trustly' );
+		yield 'afterpay' => array( 'afterpay', 'routable_afterpay', 'Afterpay / Clearpay' );
+		yield 'affirm' => array( 'affirm', 'routable_affirm', 'Affirm' );
+		yield 'amazon_pay' => array( 'amazon_pay', 'routable_amazon_pay', 'Amazon Pay' );
+		yield 'cashapp' => array( 'cashapp', 'routable_cashapp', 'Cash App Pay' );
+		yield 'kakao_pay' => array( 'kakao_pay', 'routable_kakao_pay', 'Kakao Pay' );
+		yield 'multibanco' => array( 'multibanco', 'routable_multibanco', 'Multibanco' );
 	}
 
 	#[DataProvider( 'methods' )]
@@ -63,6 +80,13 @@ final class MethodGatewayTest extends AdminTestCase {
 		$this->assertStringContainsString( 'assets/logos/' . $method . '.svg', $icon );
 		$this->assertStringContainsString( 'alt="' . $title . '"', $icon );
 		$this->assertStringContainsString( $title, $gateway->get_description() );
+	}
+
+	public function testAMethodPaidLaterSaysTheCustomerGetsTheDetails(): void {
+		$this->settings( self::CHOOSING );
+
+		$this->assertSame( 'You\'ll get the details to pay with Multibanco after placing your order.', ( new MethodGateway( 'multibanco' ) )->get_description() );
+		$this->assertSame( 'You\'ll be taken to Kakao Pay to pay.', ( new MethodGateway( 'kakao_pay' ) )->get_description() );
 	}
 
 	public function testANameThatIsntAMethodIsRefused(): void {
@@ -115,6 +139,42 @@ final class MethodGatewayTest extends AdminTestCase {
 		$this->settings( $settings );
 
 		$this->assertSame( $shown, ( new MethodGateway( 'paypal' ) )->is_available() );
+	}
+
+	/**
+	 * @return iterable<string, array{string, string, bool}>
+	 */
+	public static function currencies(): iterable {
+		yield 'Multibanco in a euro shop' => array( 'multibanco', 'EUR', true );
+		yield 'Multibanco in a dollar shop' => array( 'multibanco', 'USD', false );
+		yield 'Multibanco in a won shop' => array( 'multibanco', 'KRW', false );
+		yield 'Kakao Pay in a won shop' => array( 'kakao_pay', 'KRW', true );
+		yield 'Kakao Pay in a euro shop' => array( 'kakao_pay', 'EUR', false );
+		yield 'Kakao Pay in a dollar shop' => array( 'kakao_pay', 'USD', false );
+		yield 'PayPal in a won shop' => array( 'paypal', 'KRW', true );
+		yield 'PayPal in a dollar shop' => array( 'paypal', 'USD', true );
+	}
+
+	#[DataProvider( 'currencies' )]
+	public function testItsAtCheckoutOnlyInACurrencyItIsPaidIn( string $method, string $currency, bool $shown ): void {
+		$this->settings( self::CHOOSING + array( CheckoutMethods::option( $method ) => 'yes' ) );
+		$this->currency = $currency;
+
+		$this->assertSame( $shown, ( new MethodGateway( $method ) )->is_available() );
+	}
+
+	public function testOnAnOrdersPayPageTheOrdersCurrencyDecides(): void {
+		$this->settings( self::CHOOSING + array( 'method_multibanco' => 'yes' ) );
+		$this->currency = 'EUR';
+		$order          = new \WC_Order( 77 );
+		$order->set_currency( 'USD' );
+		Functions\when( 'get_query_var' )->alias( static fn ( string $name ) => 'order-pay' === $name ? '77' : '' );
+		Functions\when( 'wc_get_order' )->alias( static fn ( $id ) => 77 === (int) $id ? $order : false );
+
+		$this->assertFalse( ( new MethodGateway( 'multibanco' ) )->is_available(), 'a dollar order in a euro shop' );
+
+		$order->set_currency( 'EUR' );
+		$this->assertTrue( ( new MethodGateway( 'multibanco' ) )->is_available() );
 	}
 
 	public function testWooCommercesSwitchTicksItInRoutablesSettings(): void {
@@ -189,6 +249,6 @@ final class MethodGatewayTest extends AdminTestCase {
 		foreach ( $ids as $id ) {
 			$this->assertTrue( Plugin::is_gateway( $id ), $id );
 		}
-		$this->assertSame( array( 'routable_paypal', 'routable_klarna', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly' ), $ids );
+		$this->assertSame( array( 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco' ), $ids );
 	}
 }

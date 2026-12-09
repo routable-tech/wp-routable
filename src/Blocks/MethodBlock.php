@@ -56,7 +56,7 @@ final class MethodBlock extends AbstractPaymentMethodType {
 	 * Whether its gateway is at checkout.
 	 */
 	public function is_active(): bool {
-		return CheckoutMethods::at_checkout( $this->options, $this->method );
+		return CheckoutMethods::at_checkout( $this->options, $this->method, CheckoutMethods::currency() );
 	}
 
 	/**
@@ -89,8 +89,7 @@ final class MethodBlock extends AbstractPaymentMethodType {
 
 		return array(
 			'title'       => $label,
-			/* translators: %s: the payment method, e.g. PayPal. */
-			'description' => sprintf( __( 'You\'ll be taken to %s to pay.', 'wp-routable' ), $label ),
+			'description' => CheckoutMethods::description( $this->method ),
 			'logo'        => PaymentLogos::url( (string) CheckoutMethods::logo( $this->method ) ),
 			'supports'    => $this->get_supported_features(),
 		);

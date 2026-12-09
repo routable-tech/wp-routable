@@ -16,6 +16,8 @@ use Routable\Woo\Plugin;
  * to pay) or `choose`: each method ticked ({@see self::option()}) is its own option at checkout, with its icon, and the
  * shopper's pick is sent as the payment's `payment_method`, so the payment page skips the choice.
  *
+ * Each method is defined once, in {@see Method}: its name, logo, currencies and how long its customer has to pay.
+ *
  * Card is the Routable gateway itself ({@see Plugin::GATEWAY_ID}): its card fields inline (Pro), else the payment page
  * with `payment_method: card`. Each other method is its own gateway, `routable_{id}`
  * ({@see \Routable\Woo\Gateway\MethodGateway}), always by redirect.
@@ -27,17 +29,6 @@ final class CheckoutMethods {
 
 	public const CARD = 'card';
 
-	/** Method ID => its name, in display order. Brand names aren't translated; card's label is ({@see self::label()}). */
-	private const METHODS = array(
-		self::CARD   => 'Card',
-		'paypal'     => 'PayPal',
-		'klarna'     => 'Klarna',
-		'ideal'      => 'iDEAL | Wero',
-		'bancontact' => 'Bancontact',
-		'p24'        => 'P24',
-		'trustly'    => 'Trustly',
-	);
-
 	/** The prefix of each method's tick in {@see Options}, and of a method's gateway ID after `routable`. */
 	private const OPTION_PREFIX = 'method_';
 
@@ -47,7 +38,7 @@ final class CheckoutMethods {
 	 * @return list<string>
 	 */
 	public static function ids(): array {
-		return array_keys( self::METHODS );
+		return array_keys( Method::all() );
 	}
 
 	/**
@@ -56,7 +47,23 @@ final class CheckoutMethods {
 	 * @param string $id The method.
 	 */
 	public static function label( string $id ): string {
-		return self::CARD === $id ? __( 'Card', 'wp-routable' ) : ( self::METHODS[ $id ] ?? $id );
+		return self::CARD === $id ? __( 'Card', 'wp-routable' ) : ( Method::find( $id )->name ?? $id );
+	}
+
+	/**
+	 * What a method besides card tells the customer at checkout: they go to it, or, paid later, they get its details.
+	 *
+	 * @param string $id The method.
+	 */
+	public static function description( string $id ): string {
+		$label = self::label( $id );
+		if ( Method::find( $id )?->pays_later() ) {
+			/* translators: %s: the payment method, e.g. Multibanco. */
+			return sprintf( __( 'You\'ll get the details to pay with %s after placing your order.', 'wp-routable' ), $label );
+		}
+
+		/* translators: %s: the payment method, e.g. PayPal. */
+		return sprintf( __( 'You\'ll be taken to %s to pay.', 'wp-routable' ), $label );
 	}
 
 	/**
@@ -102,14 +109,31 @@ final class CheckoutMethods {
 	}
 
 	/**
-	 * Whether a method besides card is at checkout: chosen, with Routable on and connected. Always by redirect, so no
-	 * public key is needed. Its gateway and its Checkout block alike.
+	 * Whether a method besides card is at checkout: chosen, with Routable on and connected, and paid in the checkout's
+	 * currency ({@see Method::accepts()}). Always by redirect, so no public key is needed. Its gateway and its Checkout
+	 * block alike.
 	 *
-	 * @param Options $options The settings.
-	 * @param string  $id      A method besides card.
+	 * @param Options $options  The settings.
+	 * @param string  $id       A method besides card.
+	 * @param string  $currency The checkout's currency ({@see self::currency()}).
 	 */
-	public static function at_checkout( Options $options, string $id ): bool {
-		return self::CARD !== $id && self::is_chosen( $options, $id ) && $options->yes( Options::ENABLED ) && $options->is_connected();
+	public static function at_checkout( Options $options, string $id, string $currency ): bool {
+		$method = Method::find( $id );
+
+		return self::CARD !== $id && null !== $method && $method->accepts( $currency ) && self::is_chosen( $options, $id )
+			&& $options->yes( Options::ENABLED ) && $options->is_connected();
+	}
+
+	/**
+	 * The checkout's currency: the order's on its pay page (`order-pay`), as WooCommerce's own gateways read its total
+	 * there, else the shop's (`get_woocommerce_currency()`, which currency switchers filter). Upper case.
+	 */
+	public static function currency(): string {
+		$order_id = absint( get_query_var( 'order-pay' ) );
+		$order    = $order_id > 0 ? wc_get_order( $order_id ) : null;
+		$currency = $order instanceof \WC_Order ? $order->get_currency() : get_woocommerce_currency();
+
+		return strtoupper( (string) $currency );
 	}
 
 	/**
@@ -133,7 +157,7 @@ final class CheckoutMethods {
 		}
 		$id = substr( $gateway_id, strlen( $prefix ) );
 
-		return self::CARD !== $id && isset( self::METHODS[ $id ] ) ? $id : null;
+		return self::CARD !== $id && null !== Method::find( $id ) ? $id : null;
 	}
 
 	/**
@@ -142,6 +166,6 @@ final class CheckoutMethods {
 	 * @param string $id The method.
 	 */
 	public static function logo( string $id ): ?string {
-		return self::CARD === $id || ! isset( self::METHODS[ $id ] ) ? null : $id;
+		return self::CARD === $id || null === Method::find( $id ) ? null : $id;
 	}
 }

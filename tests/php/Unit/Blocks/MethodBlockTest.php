@@ -17,6 +17,7 @@ use Routable\Woo\Blocks\PaymentMethod;
 use Routable\Woo\Frontend\Assets;
 use Routable\Woo\Plugin;
 use Routable\Woo\Services;
+use Routable\Woo\Settings\Method;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Tests\TestCase;
 
@@ -59,7 +60,13 @@ final class MethodBlockTest extends TestCase {
 		Functions\when( 'wp_style_add_data' )->justReturn( true );
 		Functions\when( 'wp_set_script_translations' )->justReturn( true );
 		$this->registered = array();
+		$this->currency   = 'EUR';
+		Functions\when( 'get_query_var' )->justReturn( '' );
+		Functions\when( 'get_woocommerce_currency' )->alias( fn (): string => $this->currency );
 	}
+
+	/** The shop's currency, as get_woocommerce_currency() answers. */
+	private string $currency = 'EUR';
 
 	/**
 	 * A method's block over saved settings.
@@ -84,11 +91,18 @@ final class MethodBlockTest extends TestCase {
 		yield 'klarna' => array( 'klarna', 'routable_klarna', 'Klarna' );
 		yield 'ideal' => array( 'ideal', 'routable_ideal', 'iDEAL | Wero' );
 		yield 'trustly' => array( 'trustly', 'routable_trustly', 'Trustly' );
+		yield 'afterpay' => array( 'afterpay', 'routable_afterpay', 'Afterpay / Clearpay' );
+		yield 'affirm' => array( 'affirm', 'routable_affirm', 'Affirm' );
+		yield 'amazon_pay' => array( 'amazon_pay', 'routable_amazon_pay', 'Amazon Pay' );
+		yield 'cashapp' => array( 'cashapp', 'routable_cashapp', 'Cash App Pay' );
+		yield 'kakao_pay' => array( 'kakao_pay', 'routable_kakao_pay', 'Kakao Pay' );
+		yield 'multibanco' => array( 'multibanco', 'routable_multibanco', 'Multibanco' );
 	}
 
 	#[DataProvider( 'methods' )]
 	public function testItsNameAndData( string $method, string $name, string $title ): void {
-		$block = $this->block( $method, self::CHOOSING + array( 'method_' . $method => 'yes' ) );
+		$this->currency = Method::find( $method )?->currencies[0] ?? 'EUR';
+		$block          = $this->block( $method, self::CHOOSING + array( 'method_' . $method => 'yes' ) );
 
 		$this->assertSame( $name, $block->get_name() );
 		$this->assertTrue( $block->is_active() );
@@ -147,6 +161,30 @@ final class MethodBlockTest extends TestCase {
 		$this->assertSame( $active, $this->block( 'paypal', $settings )->is_active() );
 	}
 
+	/**
+	 * @return iterable<string, array{string, string, bool}>
+	 */
+	public static function currencies(): iterable {
+		yield 'Multibanco in a euro shop' => array( 'multibanco', 'EUR', true );
+		yield 'Multibanco in a dollar shop' => array( 'multibanco', 'USD', false );
+		yield 'Kakao Pay in a won shop' => array( 'kakao_pay', 'KRW', true );
+		yield 'Kakao Pay in a euro shop' => array( 'kakao_pay', 'EUR', false );
+		yield 'Klarna in a won shop' => array( 'klarna', 'KRW', true );
+	}
+
+	#[DataProvider( 'currencies' )]
+	public function testActiveOnlyInACurrencyTheMethodIsPaidIn( string $method, string $currency, bool $active ): void {
+		$this->currency = $currency;
+
+		$this->assertSame( $active, $this->block( $method, self::CHOOSING + array( 'method_' . $method => 'yes' ) )->is_active() );
+	}
+
+	public function testAMethodPaidLaterSaysTheCustomerGetsTheDetails(): void {
+		$data = $this->block( 'multibanco', self::CHOOSING + array( 'method_multibanco' => 'yes' ) )->get_payment_method_data();
+
+		$this->assertSame( 'You\'ll get the details to pay with Multibanco after placing your order.', $data['description'] );
+	}
+
 	public function testANameThatIsntAMethodIsRefused(): void {
 		$this->expectException( \InvalidArgumentException::class );
 		$this->block( 'card', self::CHOOSING );
@@ -180,7 +218,7 @@ final class MethodBlockTest extends TestCase {
 		Plugin::instance()->register_blocks( $registry );
 
 		$this->assertSame(
-			array( 'routable', 'routable_paypal', 'routable_klarna', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly' ),
+			array( 'routable', 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco' ),
 			array_keys( $registry->get_all_registered() )
 		);
 	}

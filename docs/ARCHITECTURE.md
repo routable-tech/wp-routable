@@ -106,7 +106,8 @@ take concrete dependencies. Tests pass an SDK `Routable\Woo\Vendor\Routable\Http
 | `Contracts\Registrable` | A component that adds hooks | `register(): void` |
 | `Settings\Options` | The one option array (immutable) | `const OPTION` + key consts (below), `DEFAULTS`, `SECRETS`; `__construct( array $values )`, `static load(): self`, `get( string $key ): string`, `yes( string $key ): bool`, `all(): array<string,string>`, `update( array $changes ): self` (saves), `endpoint()`, `secret_key()`, `public_key()`, `is_connected(): bool`, `is_pro(): bool`, `integration(): 'redirect'\|'inline'` (inline only when Pro), `install_id(): string`, `ensure_install_id(): self`; secrets redacted in `__debugInfo` |
 | `Gateway\MethodGateway` | `Gateway`, one per method besides card, ID `routable_{method}` | `__construct( string $method )`; settings are Routable's (`get_option_key()` → `Options::OPTION`); `update_option( 'enabled', … )` sets the method's tick; `is_available()` → `CheckoutMethods::at_checkout()`; `checkout_method()` → the method (always by redirect); `get_icon()` its logo; no fields. Every one is registered always (`Plugin::add_gateway()`), so its orders are refunded and followed whatever is shown. `Plugin::is_gateway( $id )` says an order's gateway is Routable's or a method's: the return page, status route, webhooks and refund note use it |
-| `Settings\CheckoutMethods` | The methods at checkout | consts `ONE`, `CHOOSE`, `CARD`; `ids()`, `label()`, `option()`, `choosing( Options )`, `chosen( Options )`, `is_chosen()`, `at_checkout()`, `gateway_id()`, `of_gateway()`, `logo()` |
+| `Settings\Method` | One definition per payment method, used everywhere | `id` (the API's `payment_method`, gateway `routable_{id}`, tick `method_{id}`, logo `assets/logos/{id}.svg`), `name`, `currencies` (the only ones it's paid in; empty for no limit: Kakao Pay `KRW`, Multibanco `EUR`), `pays_within_days` (0, or how long its customer has to pay after the order: Multibanco 11); `static all(): array<string, Method>` (display order), `static find( string ): ?Method`, `accepts( string $currency ): bool`, `pays_later(): bool`. Adding a method is one entry here, its logo (the payment page's own) and its id in `assets/src/blocks/index.js`'s `METHODS`; `MethodTest` checks the three agree and that it's an SDK `PayMethod` and `CardSource` |
+| `Settings\CheckoutMethods` | The methods at checkout | consts `ONE`, `CHOOSE`, `CARD`; `ids()`, `label()`, `description()` (taken to the method, or, paid later, the details after the order), `option()`, `choosing( Options )`, `chosen( Options )`, `is_chosen()`, `at_checkout( Options, $id, $currency )` (also only in a currency the method takes), `currency()` (the order's on its pay page, else `get_woocommerce_currency()`), `gateway_id()`, `of_gateway()`, `logo()` |
 | `Blocks\MethodBlock` | `AbstractPaymentMethodType`, name `routable_{method}` | Active as its gateway is available; data `title`, `description`, `logo`, `supports`. The block script registers each whose data the server sent |
 | `Payments\BillingAddress` | The order's billing address as `billing_address` | `static for_order( WC_Order ): ?array` (the fields filled in, trimmed and cut to the API's lengths; null without a two-letter country), `static read_back( mixed ): ?array` (a saved card fields request's) |
 | `Gateway\Gateway` | `WC_Payment_Gateway`, thin delegate | `__construct()` (title: the saved one, else `FormFields::default_title()`), `init_form_fields()`, `admin_options()` → `SettingsScreen::render`, `process_admin_options()` → `SettingsScreen::save`, `is_available()` (enabled, connected, inline needs a public key), `payment_fields()` → `Assets::payment_fields`, `process_payment( $order_id )` → `PaymentProcessor::process` (`PaymentException` → notice + failure), `process_refund( $order_id, $amount, $reason )` → `Refunds::refund`. `supports = [products, refunds]` |
@@ -160,6 +161,8 @@ and logs a warning.
 | `Payments\Refunds` | Woo refunds ↔ /v1/refunds | `__construct( ClientFactory, Options, Logger )`, `refund( WC_Order, ?float $amount, string $reason ): bool\|WP_Error` (on `amount_too_large` it reads the payment and its refunds to say what's left: captured, less refunded and pending), `apply( WC_Order, Refund ): void` (finds the WC refund by `re_…`, else by `metadata.woo_refund_id` for a webhook that came before the ID was saved), `sync( WC_Order, string $refund_id ): void` |
 | `Payments\Idempotency` | Keys | `const PREFIX = 'woo'`; `static inline_key( string $install_id, int $order_id, string $token, int $retry = 0 ): string`, `static redirect_key( string $install_id, int $order_id, int $attempt ): string`, `static fingerprint( WC_Order ): string` |
 | `Payments\OrderLock` | Atomic per-order lock (`INSERT IGNORE` in the options table) | consts `OPTION_PREFIX = '_routable_lock_'`, `STATUS = 'status_'`; `acquire( int $order_id, int $ttl_seconds = 60, string $scope = '' ): bool`, `release( int $order_id, string $scope = '' ): void`. Scope '' guards paying the order, `STATUS` marking it paid or failed |
+| `Payments\Voucher` | A voucher paid later (`next_action.voucher`: Multibanco on Stripe) | `method`, `entity` ('' for none), `reference`, `amount`, `currency`, `expires_at`, `url` (our `https://{host}/go/{code}` only, else ''); `static of_payment( Payment ): ?Voucher`, `static of_order( WC_Order ): ?Voucher` (checked again on read: an unusable field is none), `save_on( WC_Order )`, `method_name()`, `amount_text()`, `expired( DateTimeImmutable )` |
+| `Payments\PayLaterOrders` | Orders paid after checkout | `register()`; `keep_unpaid()` on `woocommerce_cancel_unpaid_order` (kept until the method's `pays_within_days` from the order: its gateway's method, else `_routable_paying_with`, else its voucher's); `on_hold_email()` on `woocommerce_email_enabled_customer_on_hold_order` (off for a voucher order); `customer_voucher()` on `woocommerce_order_details_before_order_table` (while pending or on hold and payable, with "View voucher" for a go link); `admin_voucher()` on `woocommerce_admin_order_data_after_order_details` (while pending or on hold, never the link: opening it would count as the customer's open) |
 | `Payments\Money` | Minor units | `static decimals( string $currency ): int`, `static to_minor( float\|int\|string, string ): int`, `static from_minor( int, string ): string` |
 | `Payments\Items` | Woo breakdown → items, only when exact | `const MAX_LINES = 50`; `static for_order( WC_Order, int $amount, string $currency ): list<array{name, sku?, quantity, unit_amount}>` |
 | `Rest\WebhookController` | `POST /wp-json/routable/v1/webhook` | consts `NAMESPACE`, `ROUTE`; `__construct( Services )`, `register()`, `register_routes()`, `handle( WP_REST_Request ): WP_REST_Response` |
@@ -266,6 +269,15 @@ Payment flow rules (spec):
   the status lock (busy → 409 `order_busy`, retried). WooCommerce lowers what's left, makes an order with nothing left
   Refunded and sends its own refund email. Recorded once: found by `re_…`, `metadata.woo_refund_id` or the reason. An
   amount over what's left, or another currency, isn't recorded: a note and a warning.
+- **Paid later** (`StatusSync`, `PayLaterOrders`): a current payment waiting on a voucher (`requires_action`,
+  `next_action.type` `voucher`) keeps it on the order (`_routable_voucher`) and, under the status lock with the order
+  read again, puts a pending (or failed, paid again) order On hold with a private note: method, entity, reference,
+  amount and pay-by date in UTC, never the link. A busy lock asks for the webhook again. WooCommerce takes the stock on
+  hold and never cancels an on-hold order; its On hold email isn't sent for one. Paid: `payment_complete()` as any
+  other. Unpaid (expired, cancelled, failed): `failed`, and as WooCommerce gives stock back only to cancelled or pending
+  orders, `wc_maybe_increase_stock_levels()`. Every payment applied also keeps the method its customer is paying with
+  (`_routable_paying_with`, from its last card's `source`), so an order on the one option paid with Multibanco is kept
+  from WooCommerce's unpaid order clean-up too. No email is ever sent for a voucher.
 - **Set to Refunded by hand** (`ManualRefundNote`): on `woocommerce_order_status_refunded` at priority 5, before
   WooCommerce's `wc_order_fully_refunded` records what's left with no gateway call. A Routable order that still has an
   amount left gets the note "Marked refunded in WooCommerce. No money was returned through Routable." Nothing is
@@ -324,7 +336,7 @@ All values are strings (`yes`/`no` for switches), read and written only through 
 | `checkout_brand` | Checkout | '' | `cb_…`, redirect only |
 | `checkout_language` | Checkout | '' | '' (the site's language, `determine_locale()`, English when we don't have it) / `en` / `es` / `zh` (Simplified) / `pt` / `fr`; `Settings\CheckoutLanguage` |
 | `checkout_methods` | Checkout | `one` | `one`: the Routable gateway alone, its page offering every way to pay. `choose`: each ticked method its own gateway (`Settings\CheckoutMethods`) |
-| `method_card`, `method_paypal`, `method_klarna`, `method_ideal`, `method_bancontact`, `method_p24`, `method_trustly` | Checkout | `no` | Each method's tick, counted only while `checkout_methods` is `choose`. A method gateway's WooCommerce switch sets its tick |
+| `method_card`, `method_paypal`, `method_klarna`, `method_afterpay`, `method_affirm`, `method_amazon_pay`, `method_cashapp`, `method_kakao_pay`, `method_ideal`, `method_bancontact`, `method_p24`, `method_trustly`, `method_multibanco` | Checkout | `no` | Each method's tick, counted only while `checkout_methods` is `choose`. A method gateway's WooCommerce switch sets its tick |
 | `integration` | Checkout | `redirect` | `redirect` / `inline` (effective: `Options::integration()`) |
 | `appearance_theme` | Inline | `auto` | `auto` / `light` / `dark` |
 | `color_primary`, `color_background`, `color_text`, `color_text_secondary`, `color_placeholder`, `color_border`, `color_danger` | Inline | '' | The light set: `#rgb` / `#rrggbb`, '' = the fields' own |
@@ -361,6 +373,8 @@ status endpoint's throttle (`routable_status_{order_id}`, 3 s); a flash notice t
 | `_routable_pending_request` | order | JSON `{key, fingerprint, params}` of a card fields payment sent but not answered yet; replayed first, cleared on an answer |
 | `_routable_customer_sent` | order | JSON `customer` the hosted payment was made with, or `none` |
 | `_routable_customer_{acct_…}_{live\|test}` | user | The shopper's `cus_…` at that account and mode; deleted on uninstall unless `keep_data` is on |
+| `_routable_voucher` | order | JSON `{method, entity, reference, amount, currency, expires_at, url}` of the voucher the current payment waits on (`Payments\Voucher`) |
+| `_routable_paying_with` | order | The method the current payment's customer is paying with (its last card's `source`, a `Settings\Method` id besides card); none otherwise |
 | `_routable_refund_noted` | order | `pay_…` already noted for a refund in the Routable dashboard, comma separated, last 20 |
 | `_routable_handled_events` | order | Last 50 `evt_…` applied, comma separated |
 | `_routable_refund_id` | WC_Order_Refund | `re_…` |
@@ -410,6 +424,7 @@ webhook secret. Script translations: `wp_set_script_translations( handle, 'wp-ro
 | `rest_api_init` | `WebhookController`, `StatusController` |
 | `query_vars`, `template_redirect` | `ReturnPage` |
 | `wp_enqueue_scripts` | `Assets` |
+| `woocommerce_cancel_unpaid_order`, `woocommerce_email_enabled_customer_on_hold_order`, `woocommerce_order_details_before_order_table`, `woocommerce_admin_order_data_after_order_details` | `PayLaterOrders` |
 | `woocommerce_checkout_place_order_routable` (JS event `checkout_place_order_routable`) | classic bundle |
 | activation / deactivation | `Plugin::activate` (install ID, wizard transient), `Plugin::deactivate` (transient only) |
 

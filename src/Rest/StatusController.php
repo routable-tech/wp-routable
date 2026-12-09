@@ -33,7 +33,7 @@ use Routable\Woo\Services;
  */
 final class StatusController implements Registrable {
 
-	public const NAMESPACE = 'routable/v1';
+	public const ROUTE_NAMESPACE = 'routable/v1';
 
 	public const ROUTE = '/orders/(?P<id>\d+)/status';
 
@@ -59,7 +59,7 @@ final class StatusController implements Registrable {
 	 */
 	public function register_routes(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::ROUTE_NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -149,6 +149,6 @@ final class StatusController implements Registrable {
 	 * @param \WC_Order $order The order.
 	 */
 	public static function url( \WC_Order $order ): string {
-		return add_query_arg( array( 'key' => (string) $order->get_order_key() ), rest_url( self::NAMESPACE . '/orders/' . $order->get_id() . '/status' ) );
+		return add_query_arg( array( 'key' => (string) $order->get_order_key() ), rest_url( self::ROUTE_NAMESPACE . '/orders/' . $order->get_id() . '/status' ) );
 	}
 }

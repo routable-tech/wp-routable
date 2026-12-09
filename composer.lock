@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c54422e3716d1e296548258f8cb105d9",
+    "content-hash": "d0a9a39ab5378cc20dfaf168cc153a36",
     "packages": [
         {
             "name": "routable/routable-php",
-            "version": "v0.1.5",
+            "version": "v0.2.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/routable-tech/sdk-php.git",
-                "reference": "e749a6e52e84b17c75a0f5ffb9b55fc123c44bb8"
+                "reference": "84a44f6e77cd36c75894a1b30ce4d0022dfa31c5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/routable-tech/sdk-php/zipball/e749a6e52e84b17c75a0f5ffb9b55fc123c44bb8",
-                "reference": "e749a6e52e84b17c75a0f5ffb9b55fc123c44bb8",
+                "url": "https://api.github.com/repos/routable-tech/sdk-php/zipball/84a44f6e77cd36c75894a1b30ce4d0022dfa31c5",
+                "reference": "84a44f6e77cd36c75894a1b30ce4d0022dfa31c5",
                 "shasum": ""
             },
             "require": {
@@ -60,10 +60,10 @@
             ],
             "support": {
                 "issues": "https://github.com/routable-tech/sdk-php/issues",
-                "source": "https://github.com/routable-tech/sdk-php/tree/v0.1.5"
+                "source": "https://github.com/routable-tech/sdk-php/tree/v0.2.2"
             },
-            "time": "2026-12-08T13:16:21+00:00",
-            "published-time": "2026-12-08T13:18:11+00:00"
+            "time": "2026-12-09T11:08:42+00:00",
+            "published-time": "2026-12-09T11:14:12+00:00"
         }
     ],
     "packages-dev": [
