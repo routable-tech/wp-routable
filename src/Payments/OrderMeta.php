@@ -36,6 +36,13 @@ final class OrderMeta {
 	/** What the current hosted payment was made to be paid with (its `payment_method`): a method, `card`, or '' for none. */
 	public const METHOD = '_routable_method';
 
+	/**
+	 * Where the customer pays the hosted payment: `pay_… https://…`, the payment it's for and its page's link. A customer
+	 * back from a payment still open goes there again ({@see PaymentProcessor}). Whoever has the link can pay with it, so
+	 * it's never logged, stays out of the orders' REST answers and webhooks, and goes once the payment ends.
+	 */
+	public const CHECKOUT_URL = '_routable_checkout_url';
+
 	/** `yes` / `no`: the payment's livemode. */
 	public const LIVEMODE = '_routable_livemode';
 

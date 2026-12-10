@@ -14,6 +14,7 @@ use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Gateway\Gateway;
+use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Plugin;
 use Routable\Woo\Tests\TestCase;
 
@@ -101,6 +102,46 @@ final class PluginTest extends TestCase {
 		$this->assertNotFalse( has_filter( 'plugin_action_links_wp-routable/wp-routable.php', array( $plugin, 'action_links' ) ) );
 		$this->assertNotFalse( has_action( 'init', array( $plugin, 'load_textdomain' ) ) );
 		$this->assertFalse( has_action( 'admin_notices', array( $plugin, 'missing_woocommerce_notice' ) ) );
+	}
+
+	public function testThePaymentPagesLinkStaysOutOfTheOrdersApi(): void {
+		do_action( 'woocommerce_loaded' );
+		$plugin = $this->boot();
+		$plugin->init();
+		$this->assertNotFalse( has_filter( 'woocommerce_rest_prepare_shop_order_object', array( $plugin, 'hide_checkout_url' ) ) );
+
+		$id       = new \WC_Meta_Data(
+			array(
+				'id'    => 1,
+				'key'   => OrderMeta::PAYMENT_ID,
+				'value' => 'pay_1',
+			)
+		);
+		$link     = new \WC_Meta_Data(
+			array(
+				'id'    => 2,
+				'key'   => OrderMeta::CHECKOUT_URL,
+				'value' => 'pay_1 https://pay.example.com/p/pay_1#cs_secret',
+			)
+		);
+		$response = new \WP_REST_Response(
+			array(
+				'id'        => 42,
+				'meta_data' => array( $link, $id, $link->get_data() ),
+			)
+		);
+
+		$this->assertSame( $response, $plugin->hide_checkout_url( $response ) );
+		$this->assertSame(
+			array(
+				'id'        => 42,
+				'meta_data' => array( $id ),
+			),
+			$response->get_data()
+		);
+		$this->assertSame( 'x', $plugin->hide_checkout_url( 'x' ) );
+		$plain = new \WP_REST_Response( array( 'id' => 42 ) );
+		$this->assertSame( array( 'id' => 42 ), $plugin->hide_checkout_url( $plain )->get_data() );
 	}
 
 	public function testEveryComponentIsRegistrable(): void {

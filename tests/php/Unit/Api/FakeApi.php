@@ -50,6 +50,19 @@ final class FakeApi implements HttpClient {
 	}
 
 	/**
+	 * From now on a route answers this, whatever it was to answer.
+	 *
+	 * @param string       $route  The route.
+	 * @param array<mixed> $body   The JSON body.
+	 * @param int          $status The status.
+	 */
+	public function now( string $route, array $body, int $status = 200 ): self {
+		unset( $this->routes[ $route ] );
+
+		return $this->json( $route, $body, $status );
+	}
+
+	/**
 	 * Answers a route with a raw body.
 	 *
 	 * @param string $route  The route.

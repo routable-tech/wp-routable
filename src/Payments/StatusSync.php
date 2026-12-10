@@ -114,6 +114,9 @@ final class StatusSync {
 		$order->update_meta_data( OrderMeta::PAYMENT_STATUS, self::status_value( $payment ) );
 		$order->update_meta_data( OrderMeta::LIVEMODE, $payment->livemode ? 'yes' : 'no' );
 		self::keep_paying_with( $order, $payment );
+		if ( Outcome::Approved === $outcome || Outcome::Failed === $outcome ) {
+			$order->delete_meta_data( OrderMeta::CHECKOUT_URL ); // Nothing left to pay there.
+		}
 
 		if ( Outcome::Approved === $outcome && ! self::is_paid( $order ) ) {
 			$this->transition( $order, $payment, $outcome );

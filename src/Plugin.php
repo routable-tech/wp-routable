@@ -14,6 +14,7 @@ use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use Routable\Woo\Api\AccountCheck;
 use Routable\Woo\Blocks\PaymentMethod;
 use Routable\Woo\Gateway\Gateway;
+use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\Options;
 
@@ -22,7 +23,7 @@ use Routable\Woo\Settings\Options;
  */
 final class Plugin {
 
-	public const VERSION = '0.1.5';
+	public const VERSION = '0.1.6';
 
 	/** The plugin's slug and text domain. */
 	public const SLUG = 'wp-routable';
@@ -176,6 +177,7 @@ final class Plugin {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_filter( 'woocommerce_payment_gateways', array( $this, 'add_gateway' ) );
 		add_filter( 'woocommerce_order_get_payment_method', array( $this, 'order_gateway' ) );
+		add_filter( 'woocommerce_rest_prepare_shop_order_object', array( $this, 'hide_checkout_url' ) );
 		add_action( 'woocommerce_blocks_payment_method_type_registration', array( $this, 'register_blocks' ) );
 		add_filter( 'plugin_action_links_' . $this->basename(), array( $this, 'action_links' ) );
 
@@ -211,6 +213,28 @@ final class Plugin {
 	 */
 	public function order_gateway( mixed $gateway_id ): mixed {
 		return is_string( $gateway_id ) && null !== CheckoutMethods::of_gateway( $gateway_id ) ? self::GATEWAY_ID : $gateway_id;
+	}
+
+	/**
+	 * On `woocommerce_rest_prepare_shop_order_object`, which order webhooks are made with too: the link to an order's
+	 * payment page stays out, as whoever has it can pay with it.
+	 *
+	 * @param mixed $response The answer.
+	 */
+	public function hide_checkout_url( mixed $response ): mixed {
+		$data = $response instanceof \WP_REST_Response ? $response->get_data() : null;
+		if ( ! is_array( $data ) || ! is_array( $data['meta_data'] ?? null ) ) {
+			return $response;
+		}
+		$data['meta_data'] = array_values(
+			array_filter(
+				$data['meta_data'],
+				static fn ( mixed $meta ): bool => OrderMeta::CHECKOUT_URL !== ( $meta instanceof \WC_Meta_Data ? $meta->get_data()['key'] : ( is_array( $meta ) ? $meta['key'] ?? null : null ) )
+			)
+		);
+		$response->set_data( $data );
+
+		return $response;
 	}
 
 	/**
