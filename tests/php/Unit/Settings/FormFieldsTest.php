@@ -87,6 +87,7 @@ final class FormFieldsTest extends TestCase {
 				Options::METHOD_P24,
 				Options::METHOD_TRUSTLY,
 				Options::METHOD_MULTIBANCO,
+				Options::METHOD_CRYPTO,
 				Options::INTEGRATION,
 				Options::ROUTING_PROFILE,
 				Options::CHECKOUT_BRAND,

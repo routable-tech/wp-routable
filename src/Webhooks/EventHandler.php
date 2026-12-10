@@ -14,6 +14,7 @@ use Routable\Woo\Vendor\Routable\Log\LogSanitizer;
 use Routable\Woo\Vendor\Routable\Resource\Event;
 use Routable\Woo\Api\NotConnectedException;
 use Routable\Woo\Payments\OrderBusyException;
+use Routable\Woo\Payments\Money;
 use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Payments\Refunds;
 use Routable\Woo\Payments\StatusSync;
@@ -35,7 +36,7 @@ use Routable\Woo\Support\Logger;
  * (`woo_site`) goes to {@see StatusSync::adopt()}, which checks the retrieved payment's metadata again.
  * Drops event IDs already in {@see OrderMeta::HANDLED_EVENTS} (the last 50). The event's object is a snapshot and
  * events come in any order, so the latest state is fetched: `payment.*` → {@see StatusSync::sync()};
- * `refund.*` → {@see Refunds::sync()}; `dispute.*` adds a note to the order, and changes nothing else; other types are
+ * `payment.late_payment` also adds a note; `refund.*` → {@see Refunds::sync()}; `dispute.*` adds a note to the order, and changes nothing else; other types are
  * ignored. An event whose change throws (the API didn't answer,
  * or {@see OrderBusyException}: an approval left undone) isn't marked handled, so its redelivery runs it again.
  */
@@ -152,10 +153,45 @@ final class EventHandler {
 					return self::note_dispute( $event, $order );
 				}
 				$this->status->sync( $order, $payment_id );
+				if ( 'payment.late_payment' === $event->type ) {
+					return self::note_late_payment( $event, $order, $payment_id );
+				}
 
 				return $this->status->left_alone();
 			}
 		);
+	}
+
+	/**
+	 * Notes money that reached a payment after it was closed (`payment.late_payment`): it's not part of the payment, so
+	 * the order stays as it is and the merchant decides. Sent once per attempt.
+	 *
+	 * @param Event     $event      The event.
+	 * @param \WC_Order $order      Its order.
+	 * @param string    $payment_id `pay_…`.
+	 * @return string Why it was left alone: never, it's always noted.
+	 */
+	private static function note_late_payment( Event $event, \WC_Order $order, string $payment_id ): string {
+		$object   = $event->dataObject ?? array();
+		$last     = null;
+		$attempts = is_array( $object['attempts'] ?? null ) ? $object['attempts'] : array();
+		foreach ( $attempts as $attempt ) {
+			$late = is_array( $attempt ) && is_array( $attempt['late_payment'] ?? null ) ? $attempt['late_payment'] : null;
+			if ( null !== $late && ( null === $last || (string) ( $late['received_at'] ?? '' ) >= (string) ( $last['received_at'] ?? '' ) ) ) {
+				$last = $late;
+			}
+		}
+		$amount   = $last['amount_received'] ?? null;
+		$currency = is_string( $object['currency'] ?? null ) ? $object['currency'] : '';
+		if ( is_int( $amount ) && '' !== $currency ) {
+			/* translators: 1: the payment ID, pay_…; 2: the amount and currency. */
+			$order->add_order_note( sprintf( __( 'Routable payment %1$s received %2$s after it was closed. This order is unchanged: ship it or refund the money with your payment provider.', 'wp-routable' ), $payment_id, Money::from_minor( $amount, $currency ) . ' ' . $currency ) );
+		} else {
+			/* translators: %s: the payment ID, pay_…. */
+			$order->add_order_note( sprintf( __( 'Routable payment %s received money after it was closed. This order is unchanged: ship it or refund the money with your payment provider.', 'wp-routable' ), $payment_id ) );
+		}
+
+		return '';
 	}
 
 	/**

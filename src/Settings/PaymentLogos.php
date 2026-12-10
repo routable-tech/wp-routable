@@ -44,12 +44,14 @@ final class PaymentLogos {
 		'p24'        => 'P24',
 		'trustly'    => 'Trustly',
 		'multibanco' => 'Multibanco',
+		'crypto'     => 'Crypto',
 	);
 
 	/** How many logos each category takes from {@see self::CHOICES}, in order. */
 	private const CARDS   = 8;
 	private const WALLETS = 5;
 	private const LATER   = 3;
+	private const BANKS   = 5;
 
 	/**
 	 * Logo ID => brand name, in display order.
@@ -68,6 +70,7 @@ final class PaymentLogos {
 	public static function categories(): array {
 		$later = self::CARDS + self::WALLETS;
 		$banks = $later + self::LATER;
+		$other = $banks + self::BANKS;
 
 		return array(
 			array(
@@ -84,7 +87,11 @@ final class PaymentLogos {
 			),
 			array(
 				'label'   => __( 'Bank payments', 'wp-routable' ),
-				'choices' => array_slice( self::CHOICES, $banks ),
+				'choices' => array_slice( self::CHOICES, $banks, self::BANKS ),
+			),
+			array(
+				'label'   => __( 'Crypto', 'wp-routable' ),
+				'choices' => array_slice( self::CHOICES, $other ),
 			),
 		);
 	}

@@ -106,6 +106,52 @@ final class EventHandlerTest extends PaymentsTestCase {
 		$this->assertTrue( $this->order->is_paid() );
 	}
 
+	/**
+	 * @return iterable<string, array{array<string, mixed>, string}>
+	 */
+	public static function latePayments(): iterable {
+		yield 'with its worth' => array( array( 'amount_received' => 4999 ), 'Routable payment pay_1 received 49.99 EUR after it was closed. This order is unchanged: ship it or refund the money with your payment provider.' );
+		yield 'worth unknown' => array( array( 'amount_received' => null ), 'Routable payment pay_1 received money after it was closed. This order is unchanged: ship it or refund the money with your payment provider.' );
+	}
+
+	/**
+	 * @param array<string, mixed> $late The attempt's late_payment fields.
+	 * @param string               $note The order's note.
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'latePayments' )]
+	public function testMoneyThatCameLateIsNotedOnce( array $late, string $note ): void {
+		$payment = array(
+			'status'   => 'expired',
+			'attempts' => array( array( 'late_payment' => $late + array( 'received_at' => '2026-12-10T10:00:00Z' ) ) ),
+		);
+		$this->order->set_status( 'failed' );
+		$this->api->json( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'expired' ) ) );
+
+		$this->handler()->handle( self::payment_event( 'payment.late_payment', $payment ) );
+		$this->handler()->handle( self::payment_event( 'payment.late_payment', $payment ) );
+
+		$this->assertSame( 'failed', $this->order->get_status() );
+		$this->assertSame( array( $note ), array_column( $this->order->get_added_notes(), 'note' ) );
+		$this->assertFalse( $this->order->get_added_notes()[0]['customer'] );
+	}
+
+	public function testAPartlyPaidEventPutsTheOrderOnHold(): void {
+		$this->api->json(
+			'GET /payments/pay_1',
+			self::payment_json(
+				array(
+					'status'           => 'partially_paid',
+					'amount_received'  => 3000,
+					'amount_remaining' => 1999,
+				)
+			)
+		);
+
+		$this->handler()->handle( self::payment_event( 'payment.partially_paid' ) );
+
+		$this->assertSame( 'on-hold', $this->order->get_status() );
+	}
+
 	public function testAnEventHandledAlreadyIsDropped(): void {
 		$this->order->update_meta_data( OrderMeta::HANDLED_EVENTS, 'evt_0,evt_1' );
 

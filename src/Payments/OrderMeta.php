@@ -71,6 +71,9 @@ final class OrderMeta {
 	/** The method the customer is paying the current payment with, as its cards last said (a {@see \Routable\Woo\Settings\Method} ID). */
 	public const PAYING_WITH = '_routable_paying_with';
 
+	/** What a partly paid payment had received and still lacked when it was last noted (`pay_…:received/remaining`). */
+	public const PARTLY_PAID = '_routable_partly_paid';
+
 	/** Up to 50 most recent event IDs (`evt_…`) applied to this order, comma separated: webhook dedupe. */
 	public const HANDLED_EVENTS = '_routable_handled_events';
 

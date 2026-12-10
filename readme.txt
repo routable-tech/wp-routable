@@ -3,7 +3,7 @@ Tags: woocommerce, payments, credit card, checkout, payment gateway
 Requires at least: 6.5
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 0.1.3
+Stable tag: 0.1.4
 WC requires at least: 8.5
 WC tested up to: 10.3
 License: GPLv2 or later
@@ -25,7 +25,7 @@ Routable connects your WooCommerce store to your Routable account. Payments foll
 * Works with the Checkout block and the classic `[woocommerce_checkout]` shortcode, and on the order-pay page.
 * Setup wizard: enter your API endpoint and keys, pick a routing profile and a checkout brand, and the webhook is set up for you.
 * Your own checkout label, with the payment logos you choose before or after it.
-* Payment methods at checkout: one option, whose payment page offers every way to pay, or each method on its own (Card, PayPal, Klarna, Afterpay / Clearpay, Affirm, Amazon Pay, Cash App Pay, Kakao Pay, iDEAL | Wero, Bancontact, P24, Trustly, Multibanco) with its logo. A method the shopper picks goes straight to its page. Kakao Pay shows only in Korean won and Multibanco only in euros.
+* Payment methods at checkout: one option, whose payment page offers every way to pay, or each method on its own (Card, PayPal, Klarna, Afterpay / Clearpay, Affirm, Amazon Pay, Cash App Pay, Kakao Pay, iDEAL | Wero, Bancontact, P24, Trustly, Multibanco, Crypto) with its logo. A method the shopper picks goes straight to its page. Kakao Pay shows only in Korean won and Multibanco only in euros.
 * Multibanco orders wait On hold while the customer pays their reference, with the details on the order: no email is sent for it.
 * The billing address the shop collects goes with each payment, so Klarna and Trustly don't ask for the country again, and Afterpay and Affirm get the whole address.
 * Inline appearance: automatic, light or dark theme, with your own colours for each.
@@ -108,6 +108,13 @@ This plugin connects to Routable to take payments. Nothing is sent until you ent
 * **Webhooks**: Routable sends payment and refund updates to `/wp-json/routable/v1/webhook` on your store. Each update is signed and checked.
 
 == Changelog ==
+
+= 0.1.4 =
+* Crypto under "Choose methods", with its logo, and in the payment logos you can pick. WooCommerce no longer cancels an unpaid crypto order after its "Hold stock" minutes: it's kept for a day, so coins have time to confirm.
+* An order whose crypto payment came short waits On hold, with a private note of how much arrived and how much is left, and another when more arrives. The customer can pay the rest on the payment page for 3 days from the first coins, and the order is paid once it arrives. No new payment can be started on it meanwhile.
+* Money that reaches a payment after it was closed is noted on the order, so you can ship it or refund the money.
+* Your webhook is updated by itself, within a day, to hear about both.
+* Needs Routable PHP SDK 0.3.0, included in the plugin.
 
 = 0.1.3 =
 * Afterpay / Clearpay, Affirm, Amazon Pay, Cash App Pay, Kakao Pay and Multibanco under "Choose methods", each with its logo, and in the payment logos you can pick.

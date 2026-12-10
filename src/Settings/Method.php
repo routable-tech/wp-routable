@@ -20,7 +20,7 @@ namespace Routable\Woo\Settings;
  *   method the gateways take in many currencies, where the API's answer decides. A method isn't offered at a checkout
  *   in any other currency.
  * - `pays_within_days`: how long after the order its customer may still pay, for a method paid later (a voucher paid at
- *   a cash machine or in a bank's app): WooCommerce mustn't cancel its order as unpaid before then, and an order with a
+ *   a cash machine or in a bank's app, or coins still confirming): WooCommerce mustn't cancel its order as unpaid before then, and an order with a
  *   voucher waits on hold. 0 for a method paid at checkout.
  */
 final class Method {
@@ -86,7 +86,7 @@ final class Method {
 	 * The definitions, in display order.
 	 *
 	 * Multibanco: Stripe's voucher can be paid for 7 days and a payment made at the end can take 4 more to arrive;
-	 * Airwallex's page lasts 7 days. So 11.
+	 * Airwallex's page lasts 7 days. So 11. Crypto: coins sent in time can take hours to confirm. So 1.
 	 *
 	 * @return list<self>
 	 */
@@ -105,6 +105,7 @@ final class Method {
 			new self( 'p24', 'P24' ),
 			new self( 'trustly', 'Trustly' ),
 			new self( 'multibanco', 'Multibanco', array( 'EUR' ), 11 ),
+			new self( CheckoutMethods::CRYPTO, 'Crypto', array(), 1 ),
 		);
 	}
 }

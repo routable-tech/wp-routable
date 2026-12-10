@@ -27,7 +27,8 @@ final class CheckoutMethods {
 	public const ONE    = 'one';
 	public const CHOOSE = 'choose';
 
-	public const CARD = 'card';
+	public const CARD   = 'card';
+	public const CRYPTO = 'crypto';
 
 	/** The prefix of each method's tick in {@see Options}, and of a method's gateway ID after `routable`. */
 	private const OPTION_PREFIX = 'method_';
@@ -56,6 +57,9 @@ final class CheckoutMethods {
 	 * @param string $id The method.
 	 */
 	public static function description( string $id ): string {
+		if ( self::CRYPTO === $id ) {
+			return __( 'You\'ll be taken to the payment page to pay with crypto.', 'wp-routable' );
+		}
 		$label = self::label( $id );
 		if ( Method::find( $id )?->pays_later() ) {
 			/* translators: %s: the payment method, e.g. Multibanco. */

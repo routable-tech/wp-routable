@@ -97,6 +97,7 @@ final class MethodBlockTest extends TestCase {
 		yield 'cashapp' => array( 'cashapp', 'routable_cashapp', 'Cash App Pay' );
 		yield 'kakao_pay' => array( 'kakao_pay', 'routable_kakao_pay', 'Kakao Pay' );
 		yield 'multibanco' => array( 'multibanco', 'routable_multibanco', 'Multibanco' );
+		yield 'crypto' => array( 'crypto', 'routable_crypto', 'Crypto' );
 	}
 
 	#[DataProvider( 'methods' )]
@@ -108,7 +109,7 @@ final class MethodBlockTest extends TestCase {
 		$this->assertTrue( $block->is_active() );
 		$data = $block->get_payment_method_data();
 		$this->assertSame( $title, $data['title'] );
-		$this->assertStringContainsString( $title, $data['description'] );
+		$this->assertStringContainsStringIgnoringCase( $title, $data['description'] );
 		$this->assertSame( 'https://shop.example/wp-content/plugins/wp-routable/assets/logos/' . $method . '.svg', $data['logo'] );
 		$this->assertSame( array( 'products', 'refunds' ), $data['supports'] );
 		$this->assertSame( array( Assets::BLOCKS ), $block->get_payment_method_script_handles() );
@@ -218,7 +219,7 @@ final class MethodBlockTest extends TestCase {
 		Plugin::instance()->register_blocks( $registry );
 
 		$this->assertSame(
-			array( 'routable', 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco' ),
+			array( 'routable', 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco', 'routable_crypto' ),
 			array_keys( $registry->get_all_registered() )
 		);
 	}

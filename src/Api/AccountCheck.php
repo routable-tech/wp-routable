@@ -16,7 +16,8 @@ use Routable\Woo\Services;
 /**
  * Once a day (WP-Cron) saves the mode GET /v1/account answers, through
  * {@see \Routable\Woo\Admin\ConnectionService::refresh()}. A failed check keeps what's saved and tries again the next
- * day. The job is scheduled on `init`, not on activation, so a shop that updates by uploading a new ZIP gets it too.
+ * day. It also adds to the saved webhook endpoint the events an earlier version of the plugin didn't ask for
+ * ({@see \Routable\Woo\Webhooks\EndpointManager::add_events()}). The job is scheduled on `init`, not on activation, so a shop that updates by uploading a new ZIP gets it too.
  */
 final class AccountCheck implements Registrable {
 
@@ -50,7 +51,7 @@ final class AccountCheck implements Registrable {
 	}
 
 	/**
-	 * Updates the saved account, when connected.
+	 * Updates the saved account and adds the webhook events this version acts on, when connected.
 	 */
 	public function run(): void {
 		if ( ! $this->services->options()->is_connected() ) {
@@ -61,5 +62,6 @@ final class AccountCheck implements Registrable {
 		} catch ( ConnectionException $e ) {
 			$this->services->logger()->warning( 'Daily account check failed; the saved mode is kept.', array( 'reason' => $e->getMessage() ) );
 		}
+		$this->services->webhooks()->add_events();
 	}
 }

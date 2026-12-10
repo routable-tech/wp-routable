@@ -276,7 +276,7 @@ final class FakeApi implements HttpClient {
 			'id'             => 'we_1',
 			'object'         => 'webhook_endpoint',
 			'url'            => 'https://shop.example/wp-json/routable/v1/webhook',
-			'enabled_events' => array( 'payment.succeeded', 'payment.failed', 'payment.canceled', 'payment.expired', 'payment.requires_action', 'refund.succeeded', 'refund.failed', 'dispute.opened', 'dispute.won', 'dispute.lost' ),
+			'enabled_events' => array( 'payment.succeeded', 'payment.failed', 'payment.canceled', 'payment.expired', 'payment.requires_action', 'payment.partially_paid', 'payment.late_payment', 'refund.succeeded', 'refund.failed', 'dispute.opened', 'dispute.won', 'dispute.lost' ),
 			'status'         => 'enabled',
 			'description'    => 'WooCommerce',
 			'created_at'     => '2026-10-02T10:00:00Z',

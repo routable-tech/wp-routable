@@ -64,6 +64,7 @@ final class MethodGatewayTest extends AdminTestCase {
 		yield 'cashapp' => array( 'cashapp', 'routable_cashapp', 'Cash App Pay' );
 		yield 'kakao_pay' => array( 'kakao_pay', 'routable_kakao_pay', 'Kakao Pay' );
 		yield 'multibanco' => array( 'multibanco', 'routable_multibanco', 'Multibanco' );
+		yield 'crypto' => array( 'crypto', 'routable_crypto', 'Crypto' );
 	}
 
 	#[DataProvider( 'methods' )]
@@ -79,7 +80,7 @@ final class MethodGatewayTest extends AdminTestCase {
 		$icon = $gateway->get_icon();
 		$this->assertStringContainsString( 'assets/logos/' . $method . '.svg', $icon );
 		$this->assertStringContainsString( 'alt="' . $title . '"', $icon );
-		$this->assertStringContainsString( $title, $gateway->get_description() );
+		$this->assertStringContainsStringIgnoringCase( $title, $gateway->get_description() );
 	}
 
 	public function testAMethodPaidLaterSaysTheCustomerGetsTheDetails(): void {
@@ -87,6 +88,7 @@ final class MethodGatewayTest extends AdminTestCase {
 
 		$this->assertSame( 'You\'ll get the details to pay with Multibanco after placing your order.', ( new MethodGateway( 'multibanco' ) )->get_description() );
 		$this->assertSame( 'You\'ll be taken to Kakao Pay to pay.', ( new MethodGateway( 'kakao_pay' ) )->get_description() );
+		$this->assertSame( 'You\'ll be taken to the payment page to pay with crypto.', ( new MethodGateway( 'crypto' ) )->get_description() );
 	}
 
 	public function testANameThatIsntAMethodIsRefused(): void {
@@ -249,6 +251,6 @@ final class MethodGatewayTest extends AdminTestCase {
 		foreach ( $ids as $id ) {
 			$this->assertTrue( Plugin::is_gateway( $id ), $id );
 		}
-		$this->assertSame( array( 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco' ), $ids );
+		$this->assertSame( array( 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco', 'routable_crypto' ), $ids );
 	}
 }

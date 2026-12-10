@@ -238,6 +238,15 @@ final class PayLaterOrdersTest extends PaymentsTestCase {
 		$this->assertSame( '', self::printed( static fn () => self::orders()->customer_voucher( null ) ) );
 	}
 
+	public function testACryptoOrderIsKeptForADay(): void {
+		$this->assertFalse( self::orders()->keep_unpaid( true, $this->made( 'routable_crypto', 0.9 ) ), 'its coins may still be confirming' );
+		$this->assertTrue( self::orders()->keep_unpaid( true, $this->made( 'routable_crypto', 1 ) ) );
+
+		$one = $this->made( 'routable', 0.9 );
+		$one->update_meta_data( OrderMeta::PAYING_WITH, 'crypto' );
+		$this->assertFalse( self::orders()->keep_unpaid( true, $one ), 'picked on the payment page' );
+	}
+
 	// The voucher on the order's admin page.
 
 	public function testTheMerchantSeesTheVoucherWithoutItsLink(): void {

@@ -439,7 +439,7 @@ describe( 'methods besides card', () => {
 	} );
 
 	it( 'ignores data for a name it does not know', () => {
-		const registered = loadAll( { routable_data: REDIRECT, routable_crypto_data: PAYPAL } );
+		const registered = loadAll( { routable_data: REDIRECT, routable_bitcoin_data: PAYPAL } );
 
 		expect( registered.map( ( m ) => m.name ) ).toEqual( [ 'routable' ] );
 	} );

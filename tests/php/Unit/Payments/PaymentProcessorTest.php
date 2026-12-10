@@ -485,6 +485,7 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 		yield 'processing' => array( 'processing' );
 		yield 'requires action' => array( 'requires_action' );
 		yield 'requires capture' => array( 'requires_capture' );
+		yield 'partly paid in crypto' => array( 'partially_paid' );
 	}
 
 	#[DataProvider( 'in_progress' )]

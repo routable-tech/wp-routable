@@ -54,6 +54,7 @@ final class PaymentLogosTest extends TestCase {
 				'p24',
 				'trustly',
 				'multibanco',
+				'crypto',
 			),
 			array_keys( PaymentLogos::choices() )
 		);
@@ -74,6 +75,7 @@ final class PaymentLogosTest extends TestCase {
 				'Wallets'            => array( 'apple-pay', 'google-pay', 'amazon_pay', 'cashapp', 'kakao_pay' ),
 				'Buy now, pay later' => array( 'klarna', 'afterpay', 'affirm' ),
 				'Bank payments'      => array( 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco' ),
+				'Crypto'             => array( 'crypto' ),
 			),
 			array_map( 'array_keys', array_column( PaymentLogos::categories(), 'choices', 'label' ) )
 		);

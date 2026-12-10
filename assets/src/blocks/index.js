@@ -185,6 +185,7 @@ const METHODS = [
 	'p24',
 	'trustly',
 	'multibanco',
+	'crypto',
 ];
 
 /**

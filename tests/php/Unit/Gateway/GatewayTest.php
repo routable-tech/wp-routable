@@ -79,7 +79,7 @@ final class GatewayTest extends AdminTestCase {
 		$html  = $this->gateway( array( Options::PAYMENT_LOGOS => 'visa' ) )->generate_routable_logos_html( Options::PAYMENT_LOGOS, $field );
 
 		$this->assertStringContainsString( 'data-routable-logos', $html );
-		$this->assertSame( 21, substr_count( $html, 'name="woocommerce_routable_payment_logos[]"' ) );
+		$this->assertSame( 22, substr_count( $html, 'name="woocommerce_routable_payment_logos[]"' ) );
 		$this->assertMatchesRegularExpression( '/value="visa" checked/', $html );
 		$this->assertDoesNotMatchRegularExpression( '/value="amex" checked/', $html );
 	}
@@ -88,7 +88,7 @@ final class GatewayTest extends AdminTestCase {
 		$field = FormFields::fields()[ Options::PAYMENT_LOGOS ];
 		$html  = $this->gateway( array( Options::PAYMENT_LOGOS => 'ideal' ) )->generate_routable_logos_html( Options::PAYMENT_LOGOS, $field );
 
-		$this->assertSame( 4, substr_count( $html, '<fieldset' ) );
+		$this->assertSame( 5, substr_count( $html, '<fieldset' ) );
 		$positions = array_map(
 			static fn ( string $text ): int|false => strpos( $html, $text ),
 			array( '>Cards<', 'value="visa"', '>Wallets<', 'value="apple-pay"', '>Buy now, pay later<', 'value="klarna"', '>Bank payments<', 'value="ideal" checked' )

@@ -1,13 +1,13 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Routable 0.1.3\n"
+"Project-Id-Version: Routable 0.1.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-routable\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T11:18:39+00:00\n"
+"POT-Creation-Date: 2026-12-10T14:00:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-routable\n"
@@ -114,7 +114,7 @@ msgstr ""
 
 #: src/Admin/ConnectionService.php:254
 #: src/Payments/Refunds.php:104
-#: src/Webhooks/EndpointManager.php:373
+#: src/Webhooks/EndpointManager.php:400
 msgid "Connect your Routable account first."
 msgstr ""
 
@@ -143,7 +143,7 @@ msgid "Webhook deleted."
 msgstr ""
 
 #: src/Admin/SettingsScreen.php:245
-#: src/Webhooks/EndpointManager.php:392
+#: src/Webhooks/EndpointManager.php:419
 msgid "Could not set up the webhook. Please try again."
 msgstr ""
 
@@ -239,7 +239,7 @@ msgid "Please check your card details."
 msgstr ""
 
 #: src/Frontend/ReturnPage.php:125
-#: src/Payments/StatusSync.php:602
+#: src/Payments/StatusSync.php:690
 msgid "Your card was declined. Please try another card."
 msgstr ""
 
@@ -478,50 +478,62 @@ msgstr ""
 msgid "The refund could not be sent to Routable. Please try again."
 msgstr ""
 
-#: src/Payments/StatusSync.php:237
+#: src/Payments/StatusSync.php:241
 msgid "Your order total changed. Please pay again."
 msgstr ""
 
 #. translators: 1: the payment ID, pay_…; 2: its amount and currency; 3: the order's total and currency.
-#: src/Payments/StatusSync.php:258
+#: src/Payments/StatusSync.php:262
 #, php-format
 msgid "Routable payment %1$s of %2$s succeeded, but this order's total is %3$s, so it was not marked paid. Refund %1$s in your Routable dashboard."
 msgstr ""
 
 #. translators: %s: the payment ID, pay_….
-#: src/Payments/StatusSync.php:337
+#: src/Payments/StatusSync.php:341
 #, php-format
 msgid "Routable payment %s approved."
 msgstr ""
 
 #. translators: 1: the payment ID, pay_…; 2: why it failed.
-#: src/Payments/StatusSync.php:343
+#: src/Payments/StatusSync.php:347
 #, php-format
 msgid "Routable payment %1$s failed: %2$s"
 msgstr ""
 
+#. translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; each with its currency.
+#: src/Payments/StatusSync.php:459
+#, php-format
+msgid "Routable payment %1$s, replaced by another on this order, received %2$s of %3$s in crypto. Settle it with the customer."
+msgstr ""
+
+#. translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; 4: the amount still due; each with its currency.
+#: src/Payments/StatusSync.php:463
+#, php-format
+msgid "Routable payment %1$s is partly paid: %2$s of %3$s received, %4$s remaining. The customer can pay the rest in crypto on the payment page for 3 days from the first coins; after that, settle it with them."
+msgstr ""
+
 #. translators: 1: the payment ID, pay_…; 2: the method, e.g. Multibanco; 3: the reference; 4: the amount and currency; 5: the date and time it can no longer be paid.
-#: src/Payments/StatusSync.php:409
+#: src/Payments/StatusSync.php:497
 #, php-format
 msgid "Waiting for the customer to pay Routable payment %1$s with %2$s: reference %3$s, %4$s, by %5$s."
 msgstr ""
 
 #. translators: 1: the payment ID, pay_…; 2: the method, e.g. Multibanco; 3: the entity paid; 4: the reference; 5: the amount and currency; 6: the date and time it can no longer be paid.
-#: src/Payments/StatusSync.php:413
+#: src/Payments/StatusSync.php:501
 #, php-format
 msgid "Waiting for the customer to pay Routable payment %1$s with %2$s: entity %3$s, reference %4$s, %5$s, by %6$s."
 msgstr ""
 
-#: src/Payments/StatusSync.php:597
+#: src/Payments/StatusSync.php:685
 msgid "Your payment session expired. Please try again."
 msgstr ""
 
-#: src/Payments/StatusSync.php:598
+#: src/Payments/StatusSync.php:686
 msgid "Your payment was cancelled. Please try again."
 msgstr ""
 
 #. translators: 1: the earlier payment's ID, pay_…; 2: the order's payment ID.
-#: src/Payments/StatusSync.php:654
+#: src/Payments/StatusSync.php:748
 #, php-format
 msgid "Routable payment %1$s also succeeded, but this order is paid by %2$s. Refund %1$s in your Routable dashboard."
 msgstr ""
@@ -562,18 +574,22 @@ msgstr ""
 msgid "French"
 msgstr ""
 
-#: src/Settings/CheckoutMethods.php:50
+#: src/Settings/CheckoutMethods.php:51
 msgid "Card"
 msgstr ""
 
+#: src/Settings/CheckoutMethods.php:61
+msgid "You'll be taken to the payment page to pay with crypto."
+msgstr ""
+
 #. translators: %s: the payment method, e.g. Multibanco.
-#: src/Settings/CheckoutMethods.php:62
+#: src/Settings/CheckoutMethods.php:66
 #, php-format
 msgid "You'll get the details to pay with %s after placing your order."
 msgstr ""
 
 #. translators: %s: the payment method, e.g. PayPal.
-#: src/Settings/CheckoutMethods.php:66
+#: src/Settings/CheckoutMethods.php:70
 #, php-format
 msgid "You'll be taken to %s to pay."
 msgstr ""
@@ -797,55 +813,71 @@ msgstr ""
 msgid "Error colour (dark)"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:74
+#: src/Settings/PaymentLogos.php:77
 msgid "Cards"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:78
+#: src/Settings/PaymentLogos.php:81
 msgid "Wallets"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:82
+#: src/Settings/PaymentLogos.php:85
 msgid "Buy now, pay later"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:86
+#: src/Settings/PaymentLogos.php:89
 msgid "Bank payments"
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:89
+#: src/Settings/PaymentLogos.php:93
+msgid "Crypto"
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:91
 msgid "Webhooks need your site on https. Switch the site address to https and try again."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:387
+#: src/Webhooks/EndpointManager.php:414
 msgid "Could not reach Routable. Please try again."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:388
+#: src/Webhooks/EndpointManager.php:415
 msgid "The secret key was refused. Check it on the Connection tab."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:389
+#: src/Webhooks/EndpointManager.php:416
 msgid "The secret key can't manage webhooks. Use a key with full access."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:390
+#: src/Webhooks/EndpointManager.php:417
 msgid "Routable refused this site's webhook URL. It must be public and use https."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:391
+#: src/Webhooks/EndpointManager.php:418
 msgid "Routable refused the webhook endpoint. Delete an unused endpoint in your Routable dashboard and try again."
 msgstr ""
 
-#: src/Webhooks/EventHandler.php:171
+#. translators: 1: the payment ID, pay_…; 2: the amount and currency.
+#: src/Webhooks/EventHandler.php:188
+#, php-format
+msgid "Routable payment %1$s received %2$s after it was closed. This order is unchanged: ship it or refund the money with your payment provider."
+msgstr ""
+
+#. translators: %s: the payment ID, pay_….
+#: src/Webhooks/EventHandler.php:191
+#, php-format
+msgid "Routable payment %s received money after it was closed. This order is unchanged: ship it or refund the money with your payment provider."
+msgstr ""
+
+#: src/Webhooks/EventHandler.php:207
 msgid "A dispute was opened on this payment. Respond in your acquirer's dashboard."
 msgstr ""
 
-#: src/Webhooks/EventHandler.php:172
+#: src/Webhooks/EventHandler.php:208
 msgid "The dispute on this payment was won."
 msgstr ""
 
-#: src/Webhooks/EventHandler.php:173
+#: src/Webhooks/EventHandler.php:209
 msgid "The dispute on this payment was lost."
 msgstr ""
 

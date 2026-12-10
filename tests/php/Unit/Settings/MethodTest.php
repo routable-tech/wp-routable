@@ -26,7 +26,7 @@ final class MethodTest extends TestCase {
 
 	public function testEveryMethodInDisplayOrder(): void {
 		$this->assertSame(
-			array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'kakao_pay', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco' ),
+			array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'kakao_pay', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco', 'crypto' ),
 			array_keys( Method::all() )
 		);
 	}
@@ -39,7 +39,7 @@ final class MethodTest extends TestCase {
 	}
 
 	public function testAnUnknownMethodIsNone(): void {
-		$this->assertNull( Method::find( 'crypto' ) );
+		$this->assertNull( Method::find( 'bitcoin' ) );
 		$this->assertNull( Method::find( '' ) );
 		$this->assertNull( Method::find( 'MULTIBANCO' ) );
 	}
@@ -55,6 +55,7 @@ final class MethodTest extends TestCase {
 		yield 'kakao_pay' => array( 'kakao_pay', 'Kakao Pay' );
 		yield 'ideal' => array( 'ideal', 'iDEAL | Wero' );
 		yield 'multibanco' => array( 'multibanco', 'Multibanco' );
+		yield 'crypto' => array( 'crypto', 'Crypto' );
 	}
 
 	#[DataProvider( 'names' )]
@@ -135,11 +136,14 @@ final class MethodTest extends TestCase {
 		}
 	}
 
-	public function testOnlyMultibancoIsPaidLaterForElevenDays(): void {
+	public function testMultibancoIsPaidForElevenDaysAndCryptoForOne(): void {
 		foreach ( Method::all() as $id => $method ) {
-			$later = 'multibanco' === $id;
-			$this->assertSame( $later, $method->pays_later(), $id );
-			$this->assertSame( $later ? 11 : 0, $method->pays_within_days, $id );
+			$days = array(
+				'multibanco' => 11,
+				'crypto'     => 1,
+			)[ $id ] ?? 0;
+			$this->assertSame( $days > 0, $method->pays_later(), $id );
+			$this->assertSame( $days, $method->pays_within_days, $id );
 		}
 	}
 
@@ -155,7 +159,7 @@ final class MethodTest extends TestCase {
 	public function testAMethodAmongThePaymentLogosHasItsName(): void {
 		$logos = array_intersect_key( PaymentLogos::choices(), Method::all() );
 
-		$this->assertSame( array( 'amazon_pay', 'cashapp', 'kakao_pay', 'klarna', 'afterpay', 'affirm', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco' ), array_keys( $logos ) );
+		$this->assertSame( array( 'amazon_pay', 'cashapp', 'kakao_pay', 'klarna', 'afterpay', 'affirm', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco', 'crypto' ), array_keys( $logos ) );
 		foreach ( $logos as $id => $name ) {
 			$this->assertSame( Method::find( $id )?->name, $name, $id );
 		}

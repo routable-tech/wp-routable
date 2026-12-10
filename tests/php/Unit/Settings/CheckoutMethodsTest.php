@@ -41,7 +41,7 @@ final class CheckoutMethodsTest extends TestCase {
 	}
 
 	public function testTheMethodsInDisplayOrderWithTheirLabels(): void {
-		$this->assertSame( array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'kakao_pay', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco' ), CheckoutMethods::ids() );
+		$this->assertSame( array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'kakao_pay', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco', 'crypto' ), CheckoutMethods::ids() );
 		$this->assertSame( 'Card', CheckoutMethods::label( 'card' ) );
 		$this->assertSame( 'PayPal', CheckoutMethods::label( 'paypal' ) );
 		$this->assertSame( 'iDEAL | Wero', CheckoutMethods::label( 'ideal' ) );
@@ -52,7 +52,7 @@ final class CheckoutMethodsTest extends TestCase {
 		$this->assertSame( 'Cash App Pay', CheckoutMethods::label( 'cashapp' ) );
 		$this->assertSame( 'Kakao Pay', CheckoutMethods::label( 'kakao_pay' ) );
 		$this->assertSame( 'Multibanco', CheckoutMethods::label( 'multibanco' ) );
-		$this->assertSame( 'crypto', CheckoutMethods::label( 'crypto' ), 'an unknown method keeps its ID' );
+		$this->assertSame( 'bitcoin', CheckoutMethods::label( 'bitcoin' ), 'an unknown method keeps its ID' );
 	}
 
 	/** Its ids, names and logos are the definitions' ({@see Method}). */
@@ -145,6 +145,7 @@ final class CheckoutMethodsTest extends TestCase {
 		yield 'trustly' => array( 'trustly', 'routable_trustly' );
 		yield 'kakao_pay' => array( 'kakao_pay', 'routable_kakao_pay' );
 		yield 'multibanco' => array( 'multibanco', 'routable_multibanco' );
+		yield 'crypto' => array( 'crypto', 'routable_crypto' );
 	}
 
 	#[DataProvider( 'gateways' )]
@@ -162,8 +163,9 @@ final class CheckoutMethodsTest extends TestCase {
 		yield 'routable_trustly' => array( 'routable_trustly', true );
 		yield 'routable_kakao_pay' => array( 'routable_kakao_pay', true );
 		yield 'routable_multibanco' => array( 'routable_multibanco', true );
+		yield 'routable_crypto' => array( 'routable_crypto', true );
 		yield 'routable_card (card is routable)' => array( 'routable_card', false );
-		yield 'routable_crypto (no such method)' => array( 'routable_crypto', false );
+		yield 'routable_bitcoin (no such method)' => array( 'routable_bitcoin', false );
 		yield 'another plugin' => array( 'stripe', false );
 		yield 'a prefix only' => array( 'routable_', false );
 		yield 'empty' => array( '', false );
@@ -200,11 +202,12 @@ final class CheckoutMethodsTest extends TestCase {
 		yield 'Kakao Pay in KRW' => array( 'kakao_pay', 'KRW', true );
 		yield 'Kakao Pay in EUR' => array( 'kakao_pay', 'EUR', false );
 		yield 'Kakao Pay in USD' => array( 'kakao_pay', 'USD', false );
+		yield 'crypto in USD' => array( 'crypto', 'USD', true );
 		yield 'PayPal in USD' => array( 'paypal', 'USD', true );
 		yield 'PayPal in KRW' => array( 'paypal', 'KRW', true );
 		yield 'iDEAL in EUR' => array( 'ideal', 'EUR', true );
 		yield 'card is never a method gateway' => array( 'card', 'EUR', false );
-		yield 'an unknown method' => array( 'crypto', 'EUR', false );
+		yield 'an unknown method' => array( 'bitcoin', 'EUR', false );
 	}
 
 	#[DataProvider( 'byCurrency' )]

@@ -75,6 +75,7 @@ final class Options {
 	public const METHOD_P24                = 'method_p24';
 	public const METHOD_TRUSTLY            = 'method_trustly';
 	public const METHOD_MULTIBANCO         = 'method_multibanco';
+	public const METHOD_CRYPTO             = 'method_crypto';
 
 	// Webhooks tab.
 	public const WEBHOOK_ENDPOINT_ID = 'webhook_endpoint_id';
@@ -139,6 +140,7 @@ final class Options {
 		self::METHOD_P24                => 'no',
 		self::METHOD_TRUSTLY            => 'no',
 		self::METHOD_MULTIBANCO         => 'no',
+		self::METHOD_CRYPTO             => 'no',
 		self::WEBHOOK_ENDPOINT_ID       => '',
 		self::WEBHOOK_SECRET            => '',
 		self::DEBUG_LOG                 => 'no',
