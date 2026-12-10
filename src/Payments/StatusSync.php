@@ -109,7 +109,7 @@ final class StatusSync {
 			return $this->let_go( $order, $payment );
 		}
 
-		$order->update_meta_data( OrderMeta::PAYMENT_STATUS, $payment->status->value );
+		$order->update_meta_data( OrderMeta::PAYMENT_STATUS, self::status_value( $payment ) );
 		$order->update_meta_data( OrderMeta::LIVEMODE, $payment->livemode ? 'yes' : 'no' );
 		self::keep_paying_with( $order, $payment );
 
@@ -122,8 +122,10 @@ final class StatusSync {
 		} elseif ( Outcome::Action === $outcome && ! self::is_paid( $order ) ) {
 			$voucher = Voucher::of_payment( $payment );
 			if ( null !== $voucher ) {
-				$this->hold( $order, $payment, $voucher );
+				$this->hold( $order, $payment, self::hold_note( $payment, $voucher ), $voucher );
 			}
+		} elseif ( self::partly_paid( $payment ) && ! self::is_paid( $order ) ) {
+			$this->hold( $order, $payment, self::partly_note( $payment ) );
 		}
 		$order->save();
 
@@ -354,18 +356,20 @@ final class StatusSync {
 	}
 
 	/**
-	 * Keeps the voucher the order's current payment waits on, and puts a pending (or failed) order on hold under the
+	 * Keeps the voucher the order's current payment waits on (when it waits on one), and puts a pending (or failed) order
+	 * on hold with note under the
 	 * status lock, after reading it again: only while it's unpaid, still waiting for payment and the payment is still
 	 * its current one. An order on hold already only has its voucher brought up to date. When another request holds the
 	 * lock, it's left for a retry ({@see self::settled()}).
 	 *
-	 * @param \WC_Order $order   The order.
-	 * @param Payment   $payment Its current payment.
-	 * @param Voucher   $voucher What the payment waits on.
+	 * @param \WC_Order    $order   The order.
+	 * @param Payment      $payment Its current payment.
+	 * @param string       $note    The order's private note.
+	 * @param Voucher|null $voucher What the payment waits on; null when it's partly paid.
 	 */
-	private function hold( \WC_Order $order, Payment $payment, Voucher $voucher ): void {
+	private function hold( \WC_Order $order, Payment $payment, string $note, ?Voucher $voucher = null ): void {
 		if ( $order->has_status( 'on-hold' ) ) {
-			$voucher->save_on( $order );
+			$voucher?->save_on( $order );
 
 			return;
 		}
@@ -388,16 +392,49 @@ final class StatusSync {
 
 				return;
 			}
-			$voucher->save_on( $order );
-			$order->update_status( 'on-hold', self::hold_note( $payment, $voucher ) );
-			$this->logger->info( 'Order on hold: the customer pays later with a voucher.', self::context( $order, $payment ) );
+			$voucher?->save_on( $order );
+			$order->update_status( 'on-hold', $note );
+			$this->logger->info( null !== $voucher ? 'Order on hold: the customer pays later with a voucher.' : 'Order on hold: partly paid in crypto.', self::context( $order, $payment ) );
 		} finally {
 			$this->locks->release( $order_id, OrderLock::STATUS );
 		}
 	}
 
 	/**
-	 * The private note of an order put on hold: what the customer pays, to whom and by when. Never the link.
+	 * The private note of an order partly paid in crypto: what arrived, of what, and what's left.
+	 *
+	 * @param Payment $payment The payment.
+	 */
+	private static function partly_note( Payment $payment ): string {
+		$text = static fn ( mixed $minor ): string => Money::from_minor( (int) $minor, $payment->currency ) . ' ' . $payment->currency;
+
+		/* translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; 4: the amount still due; each with its currency. */
+		return sprintf( __( 'Routable payment %1$s is partly paid: %2$s of %3$s received, %4$s remaining. The customer can pay the rest in crypto on the payment page for 3 days from the first coins; after that, settle it with them.', 'wp-routable' ), $payment->id, $text( $payment->raw['amount_received'] ?? 0 ), $text( $payment->amount ), $text( $payment->raw['amount_remaining'] ?? 0 ) );
+	}
+
+	/**
+	 * Whether crypto worth less than the price arrived (`partially_paid`), read from the API's answer so an SDK from
+	 * before the status knows it too.
+	 *
+	 * @param Payment $payment The payment.
+	 */
+	private static function partly_paid( Payment $payment ): bool {
+		return 'partially_paid' === ( $payment->raw['status'] ?? null );
+	}
+
+	/**
+	 * The payment's status as the API sent it: a status the SDK doesn't know is kept by name, not as `unknown`.
+	 *
+	 * @param Payment $payment The payment.
+	 */
+	private static function status_value( Payment $payment ): string {
+		$raw = $payment->raw['status'] ?? null;
+
+		return is_string( $raw ) && '' !== $raw ? $raw : $payment->status->value;
+	}
+
+	/**
+	 * The private note of an order put on hold for a voucher: what the customer pays, to whom and by when. Never the link.
 	 *
 	 * @param Payment $payment The payment.
 	 * @param Voucher $voucher Its voucher.
