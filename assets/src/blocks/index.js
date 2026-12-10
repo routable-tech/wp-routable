@@ -3,6 +3,8 @@
  * getSetting( 'routable_data' ). Inline: mounts the card fields (../shared/card-fields.js) and answers
  * onPaymentSetup with { type: 'success', meta: { paymentMethodData: { routable_card_token } } }, a new token on
  * every attempt (a token works once). Redirect: the description only; the payment page comes after Place order.
+ * With methods to pick from (data.methods), a radio each, card last with the card fields under it (inline); the pick
+ * goes along as { [ data.methodField ]: id }.
  * Errors the server took out of the session (a card that failed 3-D Secure, say) are shown once, on load.
  */
 import { registerPaymentMethod } from '@woocommerce/blocks-registry';
@@ -10,7 +12,7 @@ import { getSetting } from '@woocommerce/settings';
 import { dispatch } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import '@wordpress/notices';
-import { createElement, Fragment, RawHTML, useEffect, useRef } from '@wordpress/element';
+import { createElement, Fragment, RawHTML, useEffect, useRef, useState } from '@wordpress/element';
 import { mountCardFields } from '../shared/card-fields';
 
 const NAME = 'routable';
@@ -24,6 +26,9 @@ const descriptionHtml = typeof data.descriptionHtml === 'string' ? data.descript
 const tokenField = data.tokenField || 'routable_card_token';
 const inline = data.integration === 'inline';
 const logos = Array.isArray( data.logos ) ? data.logos : [];
+const methods = Array.isArray( data.methods ) ? data.methods : [];
+const methodField = data.methodField || 'routable_method';
+const CARD = 'card';
 const logosFirst = data.logoPosition === 'before';
 
 const ROW = { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center' };
@@ -97,18 +102,47 @@ function failure( emitResponse, message ) {
 }
 
 /**
- * The card fields and the token at Place order.
+ * Answers Place order while it's on the page.
  *
- * @param {Object} props                   Block props.
- * @param {Object} props.eventRegistration WooCommerce's checkout events.
- * @param {Object} [props.emitResponse]    WooCommerce's response helpers.
- * @return {Object} The element.
+ * @param {Object}                props                   Block props.
+ * @param {Object}                props.eventRegistration WooCommerce's checkout events.
+ * @param {() => Promise<Object>} answer                  Makes the answer.
  */
-function CardFields( { eventRegistration, emitResponse } ) {
-	const mountPoint = useRef( null );
-	const fields = useRef( null );
+function usePaymentSetup( { eventRegistration }, answer ) {
 	const onPaymentSetup =
 		eventRegistration && ( eventRegistration.onPaymentSetup || eventRegistration.onPaymentProcessing );
+	const latest = useRef( answer );
+	latest.current = answer;
+
+	useEffect( () => {
+		if ( typeof onPaymentSetup !== 'function' ) {
+			return undefined;
+		}
+		return onPaymentSetup( () => latest.current() );
+	}, [ onPaymentSetup ] );
+}
+
+/**
+ * A successful answer for onPaymentSetup.
+ *
+ * @param {Object} emitResponse      WooCommerce's response helpers.
+ * @param {Object} paymentMethodData What's posted.
+ * @return {Object} The answer.
+ */
+function success( emitResponse, paymentMethodData ) {
+	const types = ( emitResponse && emitResponse.responseTypes ) || {};
+	return { type: types.SUCCESS || 'success', meta: { paymentMethodData } };
+}
+
+/**
+ * The card fields' place on the page.
+ *
+ * @param {Object} props        Props.
+ * @param {Object} props.fields Holds the mounted card fields, null when they can't be.
+ * @return {Object} The element.
+ */
+function CardFields( { fields } ) {
+	const mountPoint = useRef( null );
 
 	useEffect( () => {
 		try {
@@ -127,38 +161,140 @@ function CardFields( { eventRegistration, emitResponse } ) {
 			}
 			fields.current = null;
 		};
-	}, [] );
+	}, [ fields ] );
 
-	useEffect( () => {
-		if ( typeof onPaymentSetup !== 'function' ) {
-			return undefined;
-		}
-		return onPaymentSetup( async () => {
-			const current = fields.current;
-			if ( ! current ) {
-				return failure( emitResponse, i18n.unavailable || '' );
-			}
-			const made = await current.createToken();
-			if ( made.token ) {
-				const types = ( emitResponse && emitResponse.responseTypes ) || {};
-				return {
-					type: types.SUCCESS || 'success',
-					meta: { paymentMethodData: { [ tokenField ]: made.token } },
-				};
-			}
-			if ( made.invalid ) {
-				return failure( emitResponse, i18n.invalid || '' );
-			}
-			return failure( emitResponse, made.error || i18n.failed || '' );
-		} );
-	}, [ onPaymentSetup, emitResponse ] );
+	return createElement( 'div', {
+		ref: mountPoint,
+		className: 'routable-card-fields',
+		'data-routable-card-fields': '',
+	} );
+}
+
+/**
+ * The card's token at Place order.
+ *
+ * @param {Object|null} current      The card fields.
+ * @param {Object}      emitResponse WooCommerce's response helpers.
+ * @param {Object}      extra        What else is posted.
+ * @return {Promise<Object>} The answer.
+ */
+async function payByCard( current, emitResponse, extra ) {
+	if ( ! current ) {
+		return failure( emitResponse, i18n.unavailable || '' );
+	}
+	const made = await current.createToken();
+	if ( made.token ) {
+		return success( emitResponse, { ...extra, [ tokenField ]: made.token } );
+	}
+	return failure( emitResponse, made.invalid ? i18n.invalid || '' : made.error || i18n.failed || '' );
+}
+
+/**
+ * The card fields alone.
+ *
+ * @param {Object} props Block props.
+ * @return {Object} The element.
+ */
+function CardOnly( props ) {
+	const fields = useRef( null );
+	usePaymentSetup( props, () => payByCard( fields.current, props.emitResponse, {} ) );
+
+	return createElement( Fragment, null, createElement( Description ), createElement( CardFields, { fields } ) );
+}
+
+/**
+ * The methods to pick from. Card's fields, once shown, are kept when another is picked: what was typed stays.
+ *
+ * @param {Object} props Block props.
+ * @return {Object} The element.
+ */
+function Methods( props ) {
+	const fields = useRef( null );
+	const [ picked, setPicked ] = useState( data.preselected || methods[ 0 ].id );
+	const shown = useRef( false );
+	const cardFields = inline && picked === CARD;
+	shown.current = shown.current || cardFields;
+
+	usePaymentSetup( props, () =>
+		cardFields
+			? payByCard( fields.current, props.emitResponse, { [ methodField ]: picked } )
+			: Promise.resolve( success( props.emitResponse, { [ methodField ]: picked } ) )
+	);
 
 	return createElement(
 		Fragment,
 		null,
 		createElement( Description ),
-		createElement( 'div', { ref: mountPoint, className: 'routable-card-fields', 'data-routable-card-fields': '' } )
+		createElement(
+			'fieldset',
+			{ className: 'routable-methods' },
+			createElement( 'legend', { className: 'routable-methods__legend' }, i18n.howToPay || '' ),
+			methods.map( ( { id, label, icon, description: next } ) => {
+				const input = 'routable-method-' + id;
+				return createElement(
+					'div',
+					{ key: id, className: 'routable-method' },
+					createElement( 'input', {
+						type: 'radio',
+						name: methodField,
+						id: input,
+						value: id,
+						checked: picked === id,
+						onChange: () => setPicked( id ),
+					} ),
+					createElement(
+						'label',
+						{ htmlFor: input },
+						createElement( 'span', null, label ),
+						icon
+							? createElement( 'img', {
+									src: icon,
+									alt: '',
+									height: 24,
+									className: 'routable-method__icon',
+								} )
+							: null
+					),
+					createElement(
+						'div',
+						{ className: 'routable-method__box' },
+						inline && id === CARD
+							? shown.current && createElement( CardFields, { fields } )
+							: createElement( 'p', null, next )
+					)
+				);
+			} )
+		)
 	);
+}
+
+/**
+ * The only method: what happens next.
+ *
+ * @return {Object} The element.
+ */
+function OnlyMethod() {
+	return createElement(
+		Fragment,
+		null,
+		createElement( Description ),
+		createElement( 'p', { className: 'routable-description' }, methods[ 0 ].description )
+	);
+}
+
+/**
+ * What the option shows.
+ *
+ * @return {( props: Object ) => Object} The component.
+ */
+function contentOf() {
+	if ( methods.length > 1 ) {
+		return Methods;
+	}
+	if ( methods.length === 1 ) {
+		return OnlyMethod;
+	}
+	return inline ? CardOnly : Description;
 }
 
 if ( Array.isArray( data.notices ) ) {
@@ -167,92 +303,13 @@ if ( Array.isArray( data.notices ) ) {
 	);
 }
 
-/**
- * The methods besides card, each its own payment method named as its gateway (`routable_{method}`), registered when the
- * server sent its data (`getSetting( 'routable_{method}_data' )`): only while the shop chooses methods and ticked it.
- * No fields: Place order goes to the payment page, which starts the method at once.
- */
-const METHODS = [
-	'paypal',
-	'klarna',
-	'afterpay',
-	'affirm',
-	'amazon_pay',
-	'cashapp',
-	'kakao_pay',
-	'ideal',
-	'bancontact',
-	'p24',
-	'trustly',
-	'multibanco',
-];
-
-/**
- * A method's label: its logo (decorative: the name follows), then its name.
- *
- * @param {Object} props              Block props.
- * @param {string} props.title        The name.
- * @param {string} props.logo         The logo's URL.
- * @param {Object} [props.components] WooCommerce's components.
- * @return {Object} The element.
- */
-function MethodLabel( { title: name, logo, components } ) {
-	const PaymentMethodLabel = components && components.PaymentMethodLabel;
-	const text = PaymentMethodLabel
-		? createElement( PaymentMethodLabel, { text: name } )
-		: createElement( 'span', null, name );
-	if ( ! logo ) {
-		return text;
-	}
-	return createElement(
-		'span',
-		{ style: { ...ROW, gap: '.5em' } },
-		createElement( 'img', { src: logo, alt: '', width: 38, height: 24, style: LOGO } ),
-		text
-	);
-}
-
-/**
- * Registers each method the server sent.
- */
-function registerMethods() {
-	METHODS.forEach( ( id ) => {
-		const name = NAME + '_' + id;
-		const method = getSetting( name + '_data', null );
-		if ( ! method || typeof method !== 'object' ) {
-			return;
-		}
-		const methodTitle = decodeEntities( method.title || '' );
-		const text = createElement(
-			'p',
-			{ className: 'routable-description' },
-			decodeEntities( method.description || '' )
-		);
-		registerPaymentMethod( {
-			name,
-			paymentMethodId: name,
-			label: createElement( MethodLabel, {
-				title: methodTitle,
-				logo: typeof method.logo === 'string' ? method.logo : '',
-			} ),
-			ariaLabel: methodTitle,
-			content: text,
-			edit: text,
-			canMakePayment: () => true,
-			supports: { features: Array.isArray( method.supports ) ? method.supports : [ 'products' ] },
-		} );
-	} );
-}
-
 registerPaymentMethod( {
 	name: NAME,
 	paymentMethodId: NAME,
 	label: createElement( Label ),
 	ariaLabel: title,
-	content: inline ? createElement( CardFields ) : createElement( Description ),
+	content: createElement( contentOf() ),
 	edit: createElement( Description ),
 	canMakePayment: () => ! inline || Boolean( data.publicKey ),
 	supports: { features: Array.isArray( data.supports ) ? data.supports : [ 'products' ] },
 } );
-
-registerMethods();

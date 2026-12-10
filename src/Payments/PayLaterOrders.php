@@ -149,7 +149,8 @@ final class PayLaterOrders implements Registrable {
 	private static function paid_later_with( \WC_Order $order ): ?Method {
 		$voucher = Voucher::of_order( $order );
 		$ids     = array(
-			(string) CheckoutMethods::of_gateway( $order->get_payment_method() ),
+			(string) CheckoutMethods::of_gateway( $order->get_payment_method( 'edit' ) ), // The saved ID, before order_gateway changes it.
+			(string) $order->get_meta( OrderMeta::METHOD ),
 			(string) $order->get_meta( OrderMeta::PAYING_WITH ),
 			null === $voucher ? '' : $voucher->method,
 		);

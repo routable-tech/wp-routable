@@ -1089,6 +1089,7 @@ final class SettingsScreenTest extends AdminTestCase {
 	}
 
 	public function testTheAdminBundleLoadsOnThisScreenOnly(): void {
+		Functions\when( 'wp_enqueue_media' )->justReturn( null );
 		$this->connect_shop();
 		$scripts = array();
 		Functions\when( 'wp_enqueue_style' )->justReturn( null );

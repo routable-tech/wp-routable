@@ -221,6 +221,9 @@ final class PaymentMethodTest extends TestCase {
 					'descriptionHtml' => '<p>Pay by card.</p>',
 					'logos'           => array(),
 					'logoPosition'    => 'after',
+					'methods'         => array(),
+					'methodField'     => 'routable_method',
+					'preselected'     => '',
 					'supports'        => array( 'products', 'refunds' ),
 					'notices'         => array(),
 				)

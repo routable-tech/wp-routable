@@ -43,6 +43,8 @@ use Routable\Woo\Support\Logger;
  *   and the return page can't each complete it, and only while the payment is still the stored order's current
  *   one; an approval left undone (lock busy, or the order changed meanwhile) makes {@see self::sync()} and
  *   {@see self::adopt()} throw {@see OrderBusyException}, so the webhook is answered 409 and delivered again;
+ * - crypto worth less than the price (`partially_paid`): noted with what arrived and what's left, again when that
+ *   changes, and a pending or failed order waits `on-hold` while the customer can pay the rest;
  * - a voucher to pay later ({@see Voucher}, `requires_action` with `next_action.voucher`): kept on the order, which
  *   waits `on-hold` (from pending, or failed when paid again) under the same lock, with a private note of what's paid
  *   to whom and by when. WooCommerce never cancels an on-hold order as unpaid, and takes its stock while it waits; when
@@ -109,9 +111,12 @@ final class StatusSync {
 			return $this->let_go( $order, $payment );
 		}
 
-		$order->update_meta_data( OrderMeta::PAYMENT_STATUS, $payment->status->value );
+		$order->update_meta_data( OrderMeta::PAYMENT_STATUS, self::status_value( $payment ) );
 		$order->update_meta_data( OrderMeta::LIVEMODE, $payment->livemode ? 'yes' : 'no' );
 		self::keep_paying_with( $order, $payment );
+		if ( Outcome::Approved === $outcome || Outcome::Failed === $outcome ) {
+			$order->delete_meta_data( OrderMeta::CHECKOUT_URL ); // Nothing left to pay there.
+		}
 
 		if ( Outcome::Approved === $outcome && ! self::is_paid( $order ) ) {
 			$this->transition( $order, $payment, $outcome );
@@ -124,6 +129,8 @@ final class StatusSync {
 			if ( null !== $voucher ) {
 				$this->hold( $order, $payment, $voucher );
 			}
+		} elseif ( self::partly_paid( $payment ) && ! self::is_paid( $order ) ) {
+			$this->keep_partly( $order, $payment );
 		}
 		$order->save();
 
@@ -397,7 +404,91 @@ final class StatusSync {
 	}
 
 	/**
-	 * The private note of an order put on hold: what the customer pays, to whom and by when. Never the link.
+	 * Notes what a partly paid payment received and still lacks, whenever that's new or changed, under the status lock
+	 * with the order read again. The order's current payment also puts a pending (or failed) order on hold while the
+	 * customer can pay the rest; an order in any other status keeps it. An earlier payment of the order changes nothing
+	 * but the note. When another request holds the lock, it's left for a retry ({@see self::settled()}).
+	 *
+	 * @param \WC_Order $order   The order.
+	 * @param Payment   $payment One of its payments, current or earlier.
+	 */
+	private function keep_partly( \WC_Order $order, Payment $payment ): void {
+		$current  = (string) $order->get_meta( OrderMeta::PAYMENT_ID ) === $payment->id;
+		$seen     = $payment->id . ':' . (int) ( $payment->raw['amount_received'] ?? 0 ) . '/' . (int) ( $payment->raw['amount_remaining'] ?? 0 );
+		$holds    = static fn ( \WC_Order $o ): bool => $current && $o->has_status( self::HOLDABLE );
+		$is_known = static fn ( \WC_Order $o ): bool => ! $holds( $o ) && (string) $o->get_meta( OrderMeta::PARTLY_PAID ) === $seen;
+		if ( $is_known( $order ) ) {
+			return;
+		}
+		$order_id = (int) $order->get_id();
+		if ( ! $this->locks->acquire( $order_id, self::STATUS_LOCK_TTL, OrderLock::STATUS ) ) {
+			$this->deferred = true;
+			$this->logger->info( 'Order status left to the request already applying it.', self::context( $order, $payment ) );
+
+			return;
+		}
+
+		try {
+			$stored = wc_get_order( $order_id );
+			$latest = $stored instanceof \WC_Order ? $stored : $order;
+			$moved  = $current && ( self::is_paid( $latest ) || (string) $latest->get_meta( OrderMeta::PAYMENT_ID ) !== $payment->id );
+			if ( $moved || $is_known( $latest ) ) {
+				return;
+			}
+			$order->update_meta_data( OrderMeta::PARTLY_PAID, $seen );
+			$note = self::partly_note( $payment, $current );
+			if ( $holds( $latest ) ) {
+				$order->update_status( 'on-hold', $note );
+			} else {
+				$order->add_order_note( $note );
+			}
+			$order->save();
+			$this->logger->info( 'Order partly paid in crypto.', self::context( $order, $payment ) );
+		} finally {
+			$this->locks->release( $order_id, OrderLock::STATUS );
+		}
+	}
+
+	/**
+	 * The private note of an order partly paid in crypto: what arrived, of what, and what's left.
+	 *
+	 * @param Payment $payment The payment.
+	 * @param bool    $current Whether it's the order's current payment, or an earlier one.
+	 */
+	private static function partly_note( Payment $payment, bool $current ): string {
+		$text = static fn ( mixed $minor ): string => Money::from_minor( (int) $minor, $payment->currency ) . ' ' . $payment->currency;
+		if ( ! $current ) {
+			/* translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; each with its currency. */
+			return sprintf( __( 'Routable payment %1$s, replaced by another on this order, received %2$s of %3$s in crypto. Settle it with the customer.', 'wp-routable' ), $payment->id, $text( $payment->raw['amount_received'] ?? 0 ), $text( $payment->amount ) );
+		}
+
+		/* translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; 4: the amount still due; each with its currency. */
+		return sprintf( __( 'Routable payment %1$s is partly paid: %2$s of %3$s received, %4$s remaining. The customer can pay the rest in crypto on the payment page for 3 days from the first coins; after that, settle it with them.', 'wp-routable' ), $payment->id, $text( $payment->raw['amount_received'] ?? 0 ), $text( $payment->amount ), $text( $payment->raw['amount_remaining'] ?? 0 ) );
+	}
+
+	/**
+	 * Whether crypto worth less than the price arrived (`partially_paid`), read from the API's answer so an SDK from
+	 * before the status knows it too.
+	 *
+	 * @param Payment $payment The payment.
+	 */
+	private static function partly_paid( Payment $payment ): bool {
+		return 'partially_paid' === ( $payment->raw['status'] ?? null );
+	}
+
+	/**
+	 * The payment's status as the API sent it: a status the SDK doesn't know is kept by name, not as `unknown`.
+	 *
+	 * @param Payment $payment The payment.
+	 */
+	private static function status_value( Payment $payment ): string {
+		$raw = $payment->raw['status'] ?? null;
+
+		return is_string( $raw ) && '' !== $raw ? $raw : $payment->status->value;
+	}
+
+	/**
+	 * The private note of an order put on hold for a voucher: what the customer pays, to whom and by when. Never the link.
 	 *
 	 * @param Payment $payment The payment.
 	 * @param Voucher $voucher Its voucher.
@@ -639,7 +730,13 @@ final class StatusSync {
 	 * @param Outcome   $outcome Its outcome.
 	 */
 	private function apply_earlier( \WC_Order $order, Payment $payment, Outcome $outcome ): Outcome {
-		if ( Outcome::Approved !== $outcome || ! in_array( $payment->id, self::canceled( $order ), true ) ) {
+		$earlier = in_array( $payment->id, self::canceled( $order ), true );
+		if ( $earlier && self::partly_paid( $payment ) ) {
+			$this->keep_partly( $order, $payment );
+
+			return $outcome;
+		}
+		if ( Outcome::Approved !== $outcome || ! $earlier ) {
 			$this->left_alone = Outcome::Approved === $outcome ? 'not_this_order' : 'not_succeeded';
 
 			return $outcome;

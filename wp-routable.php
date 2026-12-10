@@ -3,7 +3,7 @@
  * Plugin Name:          Routable
  * Plugin URI:           https://docs.routable.tech
  * Description:          Card payments for WooCommerce through Routable: a hosted payment page, or inline on your checkout.
- * Version:              0.1.3
+ * Version:              0.1.7
  * Requires at least:    6.5
  * Requires PHP:         8.2
  * Requires Plugins:     woocommerce

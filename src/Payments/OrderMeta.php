@@ -36,6 +36,13 @@ final class OrderMeta {
 	/** What the current hosted payment was made to be paid with (its `payment_method`): a method, `card`, or '' for none. */
 	public const METHOD = '_routable_method';
 
+	/**
+	 * Where the customer pays the hosted payment: `pay_… https://…`, the payment it's for and its page's link. A customer
+	 * back from a payment still open goes there again ({@see PaymentProcessor}). Whoever has the link can pay with it, so
+	 * it's never logged, stays out of the orders' REST answers and webhooks, and goes once the payment ends.
+	 */
+	public const CHECKOUT_URL = '_routable_checkout_url';
+
 	/** `yes` / `no`: the payment's livemode. */
 	public const LIVEMODE = '_routable_livemode';
 
@@ -70,6 +77,9 @@ final class OrderMeta {
 
 	/** The method the customer is paying the current payment with, as its cards last said (a {@see \Routable\Woo\Settings\Method} ID). */
 	public const PAYING_WITH = '_routable_paying_with';
+
+	/** What a partly paid payment had received and still lacked when it was last noted (`pay_…:received/remaining`). */
+	public const PARTLY_PAID = '_routable_partly_paid';
 
 	/** Up to 50 most recent event IDs (`evt_…`) applied to this order, comma separated: webhook dedupe. */
 	public const HANDLED_EVENTS = '_routable_handled_events';

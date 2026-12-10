@@ -84,6 +84,19 @@ final class AccountCheckTest extends AdminTestCase {
 		$this->assertSame( $answer, $this->saved( Options::ACCOUNT_MODE ) );
 	}
 
+	public function testTheDailyCheckAddsTheWebhookEventsAnEarlierVersionDidNotAskFor(): void {
+		$this->connect_shop( array( Options::WEBHOOK_ENDPOINT_ID => 'we_1' ) );
+		$endpoint = FakeApi::webhook_endpoint( array( 'enabled_events' => array( 'payment.succeeded' ) ) );
+		$this->api->error( 'GET /account', 500, 'api_error' ); // One failing never stops the other.
+		$this->api->json( 'GET /webhook-endpoints/we_1', $endpoint );
+		$this->api->json( 'PATCH /webhook-endpoints/we_1', $endpoint );
+
+		$this->check()->run();
+
+		$this->assertSame( 'PATCH', $this->api->last()->method );
+		$this->assertContains( 'payment.partially_paid', json_decode( (string) $this->api->last()->body, true )['enabled_events'] );
+	}
+
 	public function testGoingLiteMovesCheckoutToThePaymentPageAndKeepsTheKey(): void {
 		$this->connect_shop( array( Options::INTEGRATION => 'inline' ) );
 		$this->api->json( 'GET /account', FakeApi::account( array( 'mode' => 'lite' ) ) );

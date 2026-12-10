@@ -33,6 +33,9 @@ final class FormFields {
 	/** The logo picker: WooCommerce calls {@see \Routable\Woo\Gateway\Gateway::generate_routable_logos_html()}. */
 	public const TYPE_LOGOS = 'routable_logos';
 
+	/** The methods to show: {@see \Routable\Woo\Gateway\Gateway::generate_routable_methods_html()}. */
+	public const TYPE_METHODS = 'routable_methods';
+
 	/**
 	 * Tab slug => translated label, in display order.
 	 *
@@ -114,15 +117,20 @@ final class FormFields {
 				'default' => '',
 			),
 			Options::CHECKOUT_METHODS  => array(
-				'tab'         => self::TAB_CHECKOUT,
-				'title'       => __( 'Payment methods at checkout', 'wp-routable' ),
-				'type'        => 'select',
-				'options'     => array(
-					CheckoutMethods::ONE    => __( 'One option: the payment page offers every way to pay', 'wp-routable' ),
-					CheckoutMethods::CHOOSE => __( 'Choose methods: each one ticked below is its own option', 'wp-routable' ),
+				'tab'     => self::TAB_CHECKOUT,
+				'title'   => __( 'Payment methods', 'wp-routable' ),
+				'type'    => 'select',
+				'options' => array(
+					CheckoutMethods::ONE    => __( 'Shoppers choose on the payment page', 'wp-routable' ),
+					CheckoutMethods::CHOOSE => __( 'Show methods at checkout', 'wp-routable' ),
 				),
-				'description' => __( 'Tick only methods your Routable account has set up: a method that isn\'t can\'t be paid with.', 'wp-routable' ),
-				'default'     => CheckoutMethods::ONE,
+				'default' => CheckoutMethods::ONE,
+			),
+			Options::METHOD_LIST       => array(
+				'tab'     => self::TAB_CHECKOUT,
+				'title'   => __( 'Methods to show', 'wp-routable' ),
+				'type'    => self::TYPE_METHODS,
+				'default' => '',
 			),
 			Options::INTEGRATION       => array(
 				'tab'     => self::TAB_CHECKOUT,
@@ -169,20 +177,6 @@ final class FormFields {
 				'routable_for' => 'inline',
 			),
 		);
-
-		// Each method's tick, right under the choice it belongs to.
-		$ticks = array();
-		foreach ( CheckoutMethods::ids() as $id ) {
-			$ticks[ CheckoutMethods::option( $id ) ] = array(
-				'tab'     => self::TAB_CHECKOUT,
-				'title'   => CheckoutMethods::CARD === $id ? __( 'Methods to show', 'wp-routable' ) : '',
-				'type'    => 'checkbox',
-				'label'   => CheckoutMethods::label( $id ),
-				'default' => 'no',
-			);
-		}
-		$at     = (int) array_search( Options::CHECKOUT_METHODS, array_keys( $fields ), true ) + 1;
-		$fields = array_slice( $fields, 0, $at, true ) + $ticks + array_slice( $fields, $at, null, true );
 
 		foreach ( self::color_titles() as $key => $title ) {
 			$fields[ $key ] = array(

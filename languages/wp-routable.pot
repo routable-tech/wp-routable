@@ -1,13 +1,13 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Routable 0.1.3\n"
+"Project-Id-Version: Routable 0.1.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-routable\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T11:18:39+00:00\n"
+"POT-Creation-Date: 2026-12-10T20:34:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-routable\n"
@@ -16,7 +16,7 @@ msgstr ""
 #. Author of the plugin
 #: wp-routable.php:3
 #: wp-routable.php:10
-#: src/Gateway/Gateway.php:38
+#: src/Gateway/Gateway.php:39
 msgid "Routable"
 msgstr ""
 
@@ -30,30 +30,42 @@ msgstr ""
 msgid "Card payments for WooCommerce through Routable: a hosted payment page, or inline on your checkout."
 msgstr ""
 
-#: src/Admin/AdminAssets.php:92
+#: src/Admin/AdminAssets.php:95
+msgid "Choose an icon"
+msgstr ""
+
+#: src/Admin/AdminAssets.php:96
+msgid "Use this icon"
+msgstr ""
+
+#: src/Admin/AdminAssets.php:97
 msgid "Disconnect this Routable account?"
 msgstr ""
 
-#: src/Admin/AdminAssets.php:93
+#: src/Admin/AdminAssets.php:98
 msgid "Make a new webhook endpoint?"
 msgstr ""
 
-#: src/Admin/AdminAssets.php:94
+#: src/Admin/AdminAssets.php:99
 msgid "Delete this webhook? Orders may stop updating from Routable until you create a new one."
 msgstr ""
 
-#: src/Admin/CheckoutSettings.php:129
-#: src/Admin/SettingsScreen.php:375
+#: src/Admin/CheckoutSettings.php:124
+msgid "Pick at least one payment method to show. Until then, shoppers choose on the payment page."
+msgstr ""
+
+#: src/Admin/CheckoutSettings.php:146
+#: src/Admin/SettingsScreen.php:377
 msgid "Inline needs a Pro account."
 msgstr ""
 
-#: src/Admin/CheckoutSettings.php:134
-#: src/Admin/SettingsScreen.php:377
+#: src/Admin/CheckoutSettings.php:151
+#: src/Admin/SettingsScreen.php:379
 msgid "Inline needs the public key. Add it on the Connection tab."
 msgstr ""
 
 #. translators: %s: a colour setting's label, e.g. "Accent colour".
-#: src/Admin/CheckoutSettings.php:169
+#: src/Admin/CheckoutSettings.php:186
 #, php-format
 msgid "%s: enter a colour like #1a2b3c."
 msgstr ""
@@ -102,9 +114,9 @@ msgid "Routable could not check the connection. Please try again."
 msgstr ""
 
 #: src/Admin/ConnectionService.php:232
-#: src/Admin/SettingsScreen.php:453
-#: src/Settings/FormFields.php:141
-#: src/Settings/FormFields.php:148
+#: src/Admin/SettingsScreen.php:455
+#: src/Settings/FormFields.php:149
+#: src/Settings/FormFields.php:156
 msgid "Account default"
 msgstr ""
 
@@ -114,7 +126,7 @@ msgstr ""
 
 #: src/Admin/ConnectionService.php:254
 #: src/Payments/Refunds.php:104
-#: src/Webhooks/EndpointManager.php:373
+#: src/Webhooks/EndpointManager.php:400
 msgid "Connect your Routable account first."
 msgstr ""
 
@@ -143,7 +155,7 @@ msgid "Webhook deleted."
 msgstr ""
 
 #: src/Admin/SettingsScreen.php:245
-#: src/Webhooks/EndpointManager.php:392
+#: src/Webhooks/EndpointManager.php:419
 msgid "Could not set up the webhook. Please try again."
 msgstr ""
 
@@ -151,43 +163,43 @@ msgstr ""
 msgid "Webhooks are set up."
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:296
+#: src/Admin/SettingsScreen.php:298
 msgid "Pro"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:296
+#: src/Admin/SettingsScreen.php:298
 msgid "Lite"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:297
+#: src/Admin/SettingsScreen.php:299
 msgid "Live"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:297
+#: src/Admin/SettingsScreen.php:299
 msgid "Test"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:356
+#: src/Admin/SettingsScreen.php:358
 msgid "This shop is not using Inline. Choose it under Payment form on the Checkout tab."
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:400
+#: src/Admin/SettingsScreen.php:402
 msgid "Routable could not load the webhook status."
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:410
+#: src/Admin/SettingsScreen.php:412
 msgid "Not set up"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:469
+#: src/Admin/SettingsScreen.php:471
 msgid "Active"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:470
+#: src/Admin/SettingsScreen.php:472
 msgid "Disabled"
 msgstr ""
 
-#: src/Admin/SettingsScreen.php:471
+#: src/Admin/SettingsScreen.php:473
 msgid "Unknown"
 msgstr ""
 
@@ -207,13 +219,13 @@ msgid "Connect"
 msgstr ""
 
 #: src/Admin/Wizard.php:145
-#: src/Settings/FormFields.php:44
+#: src/Settings/FormFields.php:47
 #: templates/admin/wizard-checkout.php:15
 msgid "Checkout"
 msgstr ""
 
 #: src/Admin/Wizard.php:146
-#: src/Settings/FormFields.php:46
+#: src/Settings/FormFields.php:49
 #: templates/admin/wizard-webhooks.php:12
 msgid "Webhooks"
 msgstr ""
@@ -226,20 +238,25 @@ msgstr ""
 msgid "Routable is set up."
 msgstr ""
 
-#: src/Frontend/Assets.php:164
+#: src/Frontend/Assets.php:179
 msgid "Card payments are unavailable right now. Please choose another payment method."
 msgstr ""
 
-#: src/Frontend/Assets.php:165
+#: src/Frontend/Assets.php:180
 msgid "Your card could not be checked. Please try again."
 msgstr ""
 
-#: src/Frontend/Assets.php:166
+#: src/Frontend/Assets.php:181
+#: templates/checkout/methods.php:22
+msgid "How to pay"
+msgstr ""
+
+#: src/Frontend/Assets.php:182
 msgid "Please check your card details."
 msgstr ""
 
 #: src/Frontend/ReturnPage.php:125
-#: src/Payments/StatusSync.php:602
+#: src/Payments/StatusSync.php:693
 msgid "Your card was declined. Please try another card."
 msgstr ""
 
@@ -265,36 +282,20 @@ msgstr ""
 msgid "Confirming your order"
 msgstr ""
 
-#: src/Gateway/Gateway.php:39
+#: src/Gateway/Gateway.php:40
 msgid "Card payments through Routable."
 msgstr ""
 
-#: src/Gateway/Gateway.php:168
+#: src/Gateway/Gateway.php:185
 msgid "This order could not be found. Please try again."
 msgstr ""
 
-#: src/Gateway/Gateway.php:200
+#: src/Gateway/Gateway.php:192
+msgid "Please choose how to pay."
+msgstr ""
+
+#: src/Gateway/Gateway.php:248
 msgid "This order could not be found."
-msgstr ""
-
-#. translators: %s: the payment method, e.g. PayPal.
-#: src/Gateway/MethodGateway.php:41
-#, php-format
-msgid "Routable: %s"
-msgstr ""
-
-#. translators: %s: the payment method, e.g. PayPal.
-#: src/Gateway/MethodGateway.php:43
-#, php-format
-msgid "%s through Routable, shown at checkout when it is ticked in Routable's settings."
-msgstr ""
-
-#: src/Gateway/MethodGateway.php:130
-msgid "Payment methods are set up in Routable's settings, under Checkout."
-msgstr ""
-
-#: src/Gateway/MethodGateway.php:132
-msgid "Open Routable's settings"
 msgstr ""
 
 #: src/Payments/Items.php:110
@@ -347,71 +348,71 @@ msgstr ""
 msgid "%s voucher"
 msgstr ""
 
-#: src/Payments/PayLaterOrders.php:188
+#: src/Payments/PayLaterOrders.php:189
 msgid "Entity"
 msgstr ""
 
-#: src/Payments/PayLaterOrders.php:190
+#: src/Payments/PayLaterOrders.php:191
 msgid "Reference"
 msgstr ""
 
-#: src/Payments/PayLaterOrders.php:191
+#: src/Payments/PayLaterOrders.php:192
 msgid "Amount"
 msgstr ""
 
-#: src/Payments/PayLaterOrders.php:192
+#: src/Payments/PayLaterOrders.php:193
 msgid "Pay by"
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:137
-#: src/Payments/PaymentProcessor.php:570
+#: src/Payments/PaymentProcessor.php:138
+#: src/Payments/PaymentProcessor.php:630
 msgid "Please enter your card details again."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:142
+#: src/Payments/PaymentProcessor.php:143
 msgid "This order is being paid already."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:249
+#: src/Payments/PaymentProcessor.php:257
 msgid "An earlier payment for this order is still open. Please try again in about 30 minutes."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:393
+#: src/Payments/PaymentProcessor.php:404
 msgid "This order is paid already."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:396
+#: src/Payments/PaymentProcessor.php:411
 msgid "A payment for this order is still in progress. Please wait a moment and try again."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:454
-#: src/Payments/PaymentProcessor.php:467
 #: src/Payments/PaymentProcessor.php:511
-#: src/Payments/PaymentProcessor.php:760
+#: src/Payments/PaymentProcessor.php:524
+#: src/Payments/PaymentProcessor.php:571
+#: src/Payments/PaymentProcessor.php:820
 msgid "Your payment could not be started. Please try again."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:464
+#: src/Payments/PaymentProcessor.php:521
 msgid "This payment method isn't available right now. Please choose another."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:595
-#: src/Payments/PaymentProcessor.php:614
+#: src/Payments/PaymentProcessor.php:655
+#: src/Payments/PaymentProcessor.php:674
 msgid "Your payment could not be processed. Please try again."
 msgstr ""
 
-#: src/Payments/PaymentProcessor.php:717
+#: src/Payments/PaymentProcessor.php:777
 msgid "This order has nothing to pay."
 msgstr ""
 
 #. translators: %s: the order number.
-#: src/Payments/PaymentProcessor.php:725
+#: src/Payments/PaymentProcessor.php:785
 #, php-format
 msgid "Order %s"
 msgstr ""
 
 #. translators: %s: the payment ID, pay_….
-#: src/Payments/PaymentProcessor.php:819
+#: src/Payments/PaymentProcessor.php:880
 #, php-format
 msgid "Routable payment %s started."
 msgstr ""
@@ -478,59 +479,71 @@ msgstr ""
 msgid "The refund could not be sent to Routable. Please try again."
 msgstr ""
 
-#: src/Payments/StatusSync.php:237
+#: src/Payments/StatusSync.php:244
 msgid "Your order total changed. Please pay again."
 msgstr ""
 
 #. translators: 1: the payment ID, pay_…; 2: its amount and currency; 3: the order's total and currency.
-#: src/Payments/StatusSync.php:258
+#: src/Payments/StatusSync.php:265
 #, php-format
 msgid "Routable payment %1$s of %2$s succeeded, but this order's total is %3$s, so it was not marked paid. Refund %1$s in your Routable dashboard."
 msgstr ""
 
 #. translators: %s: the payment ID, pay_….
-#: src/Payments/StatusSync.php:337
+#: src/Payments/StatusSync.php:344
 #, php-format
 msgid "Routable payment %s approved."
 msgstr ""
 
 #. translators: 1: the payment ID, pay_…; 2: why it failed.
-#: src/Payments/StatusSync.php:343
+#: src/Payments/StatusSync.php:350
 #, php-format
 msgid "Routable payment %1$s failed: %2$s"
 msgstr ""
 
+#. translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; each with its currency.
+#: src/Payments/StatusSync.php:462
+#, php-format
+msgid "Routable payment %1$s, replaced by another on this order, received %2$s of %3$s in crypto. Settle it with the customer."
+msgstr ""
+
+#. translators: 1: the payment ID, pay_…; 2: the amount received; 3: the payment's amount; 4: the amount still due; each with its currency.
+#: src/Payments/StatusSync.php:466
+#, php-format
+msgid "Routable payment %1$s is partly paid: %2$s of %3$s received, %4$s remaining. The customer can pay the rest in crypto on the payment page for 3 days from the first coins; after that, settle it with them."
+msgstr ""
+
 #. translators: 1: the payment ID, pay_…; 2: the method, e.g. Multibanco; 3: the reference; 4: the amount and currency; 5: the date and time it can no longer be paid.
-#: src/Payments/StatusSync.php:409
+#: src/Payments/StatusSync.php:500
 #, php-format
 msgid "Waiting for the customer to pay Routable payment %1$s with %2$s: reference %3$s, %4$s, by %5$s."
 msgstr ""
 
 #. translators: 1: the payment ID, pay_…; 2: the method, e.g. Multibanco; 3: the entity paid; 4: the reference; 5: the amount and currency; 6: the date and time it can no longer be paid.
-#: src/Payments/StatusSync.php:413
+#: src/Payments/StatusSync.php:504
 #, php-format
 msgid "Waiting for the customer to pay Routable payment %1$s with %2$s: entity %3$s, reference %4$s, %5$s, by %6$s."
 msgstr ""
 
-#: src/Payments/StatusSync.php:597
+#: src/Payments/StatusSync.php:688
 msgid "Your payment session expired. Please try again."
 msgstr ""
 
-#: src/Payments/StatusSync.php:598
+#: src/Payments/StatusSync.php:689
 msgid "Your payment was cancelled. Please try again."
 msgstr ""
 
 #. translators: 1: the earlier payment's ID, pay_…; 2: the order's payment ID.
-#: src/Payments/StatusSync.php:654
+#: src/Payments/StatusSync.php:751
 #, php-format
 msgid "Routable payment %1$s also succeeded, but this order is paid by %2$s. Refund %1$s in your Routable dashboard."
 msgstr ""
 
-#: src/Plugin.php:238
+#: src/Plugin.php:259
 msgid "Settings"
 msgstr ""
 
-#: src/Plugin.php:248
+#: src/Plugin.php:269
 msgid "Routable needs WooCommerce to be installed and active."
 msgstr ""
 
@@ -562,18 +575,30 @@ msgstr ""
 msgid "French"
 msgstr ""
 
-#: src/Settings/CheckoutMethods.php:50
+#: src/Settings/CheckoutLanguage.php:38
+msgid "Hebrew"
+msgstr ""
+
+#: src/Settings/CheckoutMethods.php:52
 msgid "Card"
 msgstr ""
 
+#: src/Settings/CheckoutMethods.php:108
+msgid "You'll be taken to the payment page to pay by card."
+msgstr ""
+
+#: src/Settings/CheckoutMethods.php:111
+msgid "You'll be taken to the payment page to pay with crypto."
+msgstr ""
+
 #. translators: %s: the payment method, e.g. Multibanco.
-#: src/Settings/CheckoutMethods.php:62
+#: src/Settings/CheckoutMethods.php:116
 #, php-format
 msgid "You'll get the details to pay with %s after placing your order."
 msgstr ""
 
 #. translators: %s: the payment method, e.g. PayPal.
-#: src/Settings/CheckoutMethods.php:66
+#: src/Settings/CheckoutMethods.php:120
 #, php-format
 msgid "You'll be taken to %s to pay."
 msgstr ""
@@ -582,270 +607,282 @@ msgstr ""
 msgid "Enter the API endpoint, e.g. api.example.com."
 msgstr ""
 
-#: src/Settings/FormFields.php:43
+#: src/Settings/FormFields.php:46
 msgid "Connection"
 msgstr ""
 
-#: src/Settings/FormFields.php:45
-#: src/Settings/FormFields.php:133
+#: src/Settings/FormFields.php:48
+#: src/Settings/FormFields.php:141
 msgid "Inline"
 msgstr ""
 
-#: src/Settings/FormFields.php:47
+#: src/Settings/FormFields.php:50
 msgid "Advanced"
 msgstr ""
 
-#: src/Settings/FormFields.php:55
+#: src/Settings/FormFields.php:58
 msgid "Online Card Payment"
 msgstr ""
 
-#: src/Settings/FormFields.php:76
+#: src/Settings/FormFields.php:79
 msgid "Enable"
 msgstr ""
 
-#: src/Settings/FormFields.php:78
+#: src/Settings/FormFields.php:81
 #: templates/admin/wizard-done.php:18
 msgid "Show Routable at checkout"
 msgstr ""
 
-#: src/Settings/FormFields.php:83
+#: src/Settings/FormFields.php:86
 msgid "Order lines"
 msgstr ""
 
-#: src/Settings/FormFields.php:85
+#: src/Settings/FormFields.php:88
 msgid "Send the order lines with the payment"
 msgstr ""
 
-#: src/Settings/FormFields.php:90
+#: src/Settings/FormFields.php:93
 msgid "Checkout label"
 msgstr ""
 
-#: src/Settings/FormFields.php:96
+#: src/Settings/FormFields.php:99
 msgid "Payment logos"
 msgstr ""
 
-#: src/Settings/FormFields.php:102
+#: src/Settings/FormFields.php:105
 msgid "Logo position"
 msgstr ""
 
-#: src/Settings/FormFields.php:105
+#: src/Settings/FormFields.php:108
 msgid "After the label"
 msgstr ""
 
-#: src/Settings/FormFields.php:106
+#: src/Settings/FormFields.php:109
 msgid "Before the label"
 msgstr ""
 
-#: src/Settings/FormFields.php:112
+#: src/Settings/FormFields.php:115
 msgid "Description"
 msgstr ""
 
-#: src/Settings/FormFields.php:118
-msgid "Payment methods at checkout"
-msgstr ""
-
 #: src/Settings/FormFields.php:121
-msgid "One option: the payment page offers every way to pay"
-msgstr ""
-
-#: src/Settings/FormFields.php:122
-msgid "Choose methods: each one ticked below is its own option"
+msgid "Payment methods"
 msgstr ""
 
 #: src/Settings/FormFields.php:124
-msgid "Tick only methods your Routable account has set up: a method that isn't can't be paid with."
+msgid "Shoppers choose on the payment page"
 msgstr ""
 
-#: src/Settings/FormFields.php:129
-msgid "Payment form"
+#: src/Settings/FormFields.php:125
+msgid "Show methods at checkout"
 msgstr ""
 
-#: src/Settings/FormFields.php:132
-msgid "Redirect"
-msgstr ""
-
-#: src/Settings/FormFields.php:139
-msgid "Routing profile"
-msgstr ""
-
-#: src/Settings/FormFields.php:146
-msgid "Checkout brand"
-msgstr ""
-
-#: src/Settings/FormFields.php:154
-msgid "Checkout language"
-msgstr ""
-
-#: src/Settings/FormFields.php:161
-msgid "Theme"
-msgstr ""
-
-#: src/Settings/FormFields.php:164
-msgid "Auto"
-msgstr ""
-
-#: src/Settings/FormFields.php:165
-msgid "Light"
-msgstr ""
-
-#: src/Settings/FormFields.php:166
-msgid "Dark"
-msgstr ""
-
-#: src/Settings/FormFields.php:178
+#: src/Settings/FormFields.php:131
 msgid "Methods to show"
 msgstr ""
 
-#: src/Settings/FormFields.php:201
+#: src/Settings/FormFields.php:137
+msgid "Payment form"
+msgstr ""
+
+#: src/Settings/FormFields.php:140
+msgid "Redirect"
+msgstr ""
+
+#: src/Settings/FormFields.php:147
+msgid "Routing profile"
+msgstr ""
+
+#: src/Settings/FormFields.php:154
+msgid "Checkout brand"
+msgstr ""
+
+#: src/Settings/FormFields.php:162
+msgid "Checkout language"
+msgstr ""
+
+#: src/Settings/FormFields.php:169
+msgid "Theme"
+msgstr ""
+
+#: src/Settings/FormFields.php:172
+msgid "Auto"
+msgstr ""
+
+#: src/Settings/FormFields.php:173
+msgid "Light"
+msgstr ""
+
+#: src/Settings/FormFields.php:174
+msgid "Dark"
+msgstr ""
+
+#: src/Settings/FormFields.php:195
 msgid "Debug log"
 msgstr ""
 
-#: src/Settings/FormFields.php:203
+#: src/Settings/FormFields.php:197
 msgid "Log each payment step"
 msgstr ""
 
-#: src/Settings/FormFields.php:209
+#: src/Settings/FormFields.php:203
 msgid "Request log"
 msgstr ""
 
-#: src/Settings/FormFields.php:211
+#: src/Settings/FormFields.php:205
 msgid "Log all requests"
 msgstr ""
 
-#: src/Settings/FormFields.php:217
+#: src/Settings/FormFields.php:211
 msgid "Response log"
 msgstr ""
 
-#: src/Settings/FormFields.php:219
+#: src/Settings/FormFields.php:213
 msgid "Log all responses"
 msgstr ""
 
-#: src/Settings/FormFields.php:225
+#: src/Settings/FormFields.php:219
 msgid "Webhook log"
 msgstr ""
 
-#: src/Settings/FormFields.php:227
+#: src/Settings/FormFields.php:221
 msgid "Log webhook activity"
 msgstr ""
 
-#: src/Settings/FormFields.php:233
+#: src/Settings/FormFields.php:227
 msgid "Plugin data"
 msgstr ""
 
-#: src/Settings/FormFields.php:235
+#: src/Settings/FormFields.php:229
 #: templates/admin/deactivate-dialog.php:21
 msgid "Keep this data if the plugin is deleted"
 msgstr ""
 
-#: src/Settings/FormFields.php:236
+#: src/Settings/FormFields.php:230
 msgid "Deleting the plugin always removes its webhook from Routable. If this is off, it also permanently deletes its settings, secret keys and saved customer IDs. Orders are not affected."
 msgstr ""
 
-#: src/Settings/FormFields.php:260
+#: src/Settings/FormFields.php:254
 msgid "Accent colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:261
+#: src/Settings/FormFields.php:255
 msgid "Background colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:262
+#: src/Settings/FormFields.php:256
 msgid "Text colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:263
+#: src/Settings/FormFields.php:257
 msgid "Secondary text colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:264
+#: src/Settings/FormFields.php:258
 msgid "Placeholder colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:265
+#: src/Settings/FormFields.php:259
 msgid "Border colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:266
+#: src/Settings/FormFields.php:260
 msgid "Error colour (light)"
 msgstr ""
 
-#: src/Settings/FormFields.php:267
+#: src/Settings/FormFields.php:261
 msgid "Accent colour (dark)"
 msgstr ""
 
-#: src/Settings/FormFields.php:268
+#: src/Settings/FormFields.php:262
 msgid "Background colour (dark)"
 msgstr ""
 
-#: src/Settings/FormFields.php:269
+#: src/Settings/FormFields.php:263
 msgid "Text colour (dark)"
 msgstr ""
 
-#: src/Settings/FormFields.php:270
+#: src/Settings/FormFields.php:264
 msgid "Secondary text colour (dark)"
 msgstr ""
 
-#: src/Settings/FormFields.php:271
+#: src/Settings/FormFields.php:265
 msgid "Placeholder colour (dark)"
 msgstr ""
 
-#: src/Settings/FormFields.php:272
+#: src/Settings/FormFields.php:266
 msgid "Border colour (dark)"
 msgstr ""
 
-#: src/Settings/FormFields.php:273
+#: src/Settings/FormFields.php:267
 msgid "Error colour (dark)"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:74
+#: src/Settings/PaymentLogos.php:77
 msgid "Cards"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:78
+#: src/Settings/PaymentLogos.php:81
 msgid "Wallets"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:82
+#: src/Settings/PaymentLogos.php:85
 msgid "Buy now, pay later"
 msgstr ""
 
-#: src/Settings/PaymentLogos.php:86
+#: src/Settings/PaymentLogos.php:89
 msgid "Bank payments"
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:89
+#: src/Settings/PaymentLogos.php:93
+msgid "Crypto"
+msgstr ""
+
+#: src/Webhooks/EndpointManager.php:91
 msgid "Webhooks need your site on https. Switch the site address to https and try again."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:387
+#: src/Webhooks/EndpointManager.php:414
 msgid "Could not reach Routable. Please try again."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:388
+#: src/Webhooks/EndpointManager.php:415
 msgid "The secret key was refused. Check it on the Connection tab."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:389
+#: src/Webhooks/EndpointManager.php:416
 msgid "The secret key can't manage webhooks. Use a key with full access."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:390
+#: src/Webhooks/EndpointManager.php:417
 msgid "Routable refused this site's webhook URL. It must be public and use https."
 msgstr ""
 
-#: src/Webhooks/EndpointManager.php:391
+#: src/Webhooks/EndpointManager.php:418
 msgid "Routable refused the webhook endpoint. Delete an unused endpoint in your Routable dashboard and try again."
 msgstr ""
 
-#: src/Webhooks/EventHandler.php:171
+#. translators: 1: the payment ID, pay_…; 2: the amount and currency.
+#: src/Webhooks/EventHandler.php:188
+#, php-format
+msgid "Routable payment %1$s received %2$s after it was closed. This order is unchanged: ship it or refund the money with your payment provider."
+msgstr ""
+
+#. translators: %s: the payment ID, pay_….
+#: src/Webhooks/EventHandler.php:191
+#, php-format
+msgid "Routable payment %s received money after it was closed. This order is unchanged: ship it or refund the money with your payment provider."
+msgstr ""
+
+#: src/Webhooks/EventHandler.php:207
 msgid "A dispute was opened on this payment. Respond in your acquirer's dashboard."
 msgstr ""
 
-#: src/Webhooks/EventHandler.php:172
+#: src/Webhooks/EventHandler.php:208
 msgid "The dispute on this payment was won."
 msgstr ""
 
-#: src/Webhooks/EventHandler.php:173
+#: src/Webhooks/EventHandler.php:209
 msgid "The dispute on this payment was lost."
 msgstr ""
 
@@ -903,6 +940,42 @@ msgstr ""
 
 #: templates/admin/logos-row.php:25
 msgid "None"
+msgstr ""
+
+#: templates/admin/methods-row.php:18
+msgid "Search payment methods"
+msgstr ""
+
+#. translators: %s: the payment method, e.g. PayPal.
+#: templates/admin/methods-row.php:42
+#, php-format
+msgid "Label for %s"
+msgstr ""
+
+#: templates/admin/methods-row.php:46
+msgid "Change icon"
+msgstr ""
+
+#: templates/admin/methods-row.php:47
+msgid "Reset icon"
+msgstr ""
+
+#: templates/admin/methods-row.php:50
+msgid "Move up"
+msgstr ""
+
+#: templates/admin/methods-row.php:51
+msgid "Move down"
+msgstr ""
+
+#. translators: %s: the payment method, e.g. PayPal.
+#: templates/admin/methods-row.php:53
+#, php-format
+msgid "Remove %s"
+msgstr ""
+
+#: templates/admin/methods-row.php:58
+msgid "Show only methods your Routable account has set up. Card always comes last."
 msgstr ""
 
 #: templates/admin/settings-advanced.php:13

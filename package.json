@@ -1,6 +1,6 @@
 {
   "name": "wp-routable",
-  "version": "0.1.3",
+  "version": "0.1.7",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Routable for WooCommerce: checkout, blocks, confirming page and settings scripts.",

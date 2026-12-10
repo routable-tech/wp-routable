@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Routable\Woo\Tests\Unit\Admin;
 
+use Routable\Woo\Settings\FormFields;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Admin\CheckoutSettings;
 use Routable\Woo\Settings\Options;
@@ -221,5 +223,53 @@ final class CheckoutSettingsTest extends AdminTestCase {
 		$result = CheckoutSettings::from_post( $this->options(), array( Options::APPEARANCE_THEME ), self::post( array( Options::APPEARANCE_THEME => 'neon' ) ) );
 
 		$this->assertSame( 'auto', $result['changes'][ Options::APPEARANCE_THEME ] );
+	}
+
+	/**
+	 * @return iterable<string, array{string, string, string}>
+	 */
+	public static function selects(): iterable {
+		yield 'show methods' => array( Options::CHECKOUT_METHODS, 'choose', 'choose' );
+		yield 'the payment page' => array( Options::CHECKOUT_METHODS, 'one', 'one' );
+		yield 'an unknown mode' => array( Options::CHECKOUT_METHODS, 'every', 'one' );
+		yield 'a language' => array( Options::CHECKOUT_LANGUAGE, 'es', 'es' );
+		yield 'hebrew' => array( Options::CHECKOUT_LANGUAGE, 'he', 'he' );
+		yield 'an unknown language' => array( Options::CHECKOUT_LANGUAGE, 'xx', '' );
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'selects' )]
+	public function testAChoiceIsSaved( string $key, string $posted, string $saved ): void {
+		$result = CheckoutSettings::from_post( Options::load(), array( $key ), self::named( array( $key => $posted ) ) );
+
+		$this->assertSame( array( $key => $saved ), $result['changes'] );
+	}
+
+	public function testEverySettingOfTheTabsIsSaved(): void {
+		$this->connect_shop();
+		foreach ( array( FormFields::TAB_CHECKOUT, FormFields::TAB_CARD_FIELDS, FormFields::TAB_ADVANCED ) as $tab ) {
+			$keys = array_keys( FormFields::for_tab( $tab ) );
+
+			$this->assertEqualsCanonicalizing( $keys, array_keys( CheckoutSettings::from_post( Options::load(), $keys, array() )['changes'] ), $tab );
+		}
+	}
+
+	public function testShowingMethodsNeedsOne(): void {
+		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
+		Functions\when( 'absint' )->alias( static fn ( $v ): int => abs( (int) $v ) );
+		$keys = array( Options::CHECKOUT_METHODS, Options::METHOD_LIST );
+		$post = static fn ( array $ids ): array => CheckoutSettings::from_post(
+			Options::load(),
+			$keys,
+			self::named(
+				array(
+					Options::CHECKOUT_METHODS => 'choose',
+					Options::METHOD_LIST      => array( 'ids' => $ids ),
+				)
+			)
+		);
+
+		$this->assertCount( 1, $post( array() )['errors'] );
+		$this->assertSame( array(), $post( array( 'paypal' ) )['errors'] );
+		$this->assertStringContainsString( '"paypal"', $post( array( 'paypal' ) )['changes'][ Options::METHOD_LIST ] );
 	}
 }

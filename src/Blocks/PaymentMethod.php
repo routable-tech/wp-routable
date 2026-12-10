@@ -11,9 +11,9 @@ namespace Routable\Woo\Blocks;
 
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use Routable\Woo\Frontend\Assets;
+use Routable\Woo\Gateway\Gateway;
 use Routable\Woo\Plugin;
 use Routable\Woo\Settings\CheckoutMethods;
-use Routable\Woo\Settings\FormFields;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Settings\PaymentLogos;
 
@@ -60,13 +60,7 @@ final class PaymentMethod extends AbstractPaymentMethodType {
 	 * Whether the gateway is enabled and usable (as {@see \Routable\Woo\Gateway\Gateway::is_available()}).
 	 */
 	public function is_active(): bool {
-		if ( CheckoutMethods::choosing( $this->options ) && ! CheckoutMethods::is_chosen( $this->options, CheckoutMethods::CARD ) ) {
-			return false; // Card is a method the shop didn't choose.
-		}
-
-		return $this->options->yes( Options::ENABLED )
-			&& $this->options->is_connected()
-			&& ( 'redirect' === $this->options->integration() || '' !== $this->options->public_key() );
+		return CheckoutMethods::at_checkout( $this->options );
 	}
 
 	/**
@@ -76,6 +70,7 @@ final class PaymentMethod extends AbstractPaymentMethodType {
 	 */
 	public function get_payment_method_script_handles(): array {
 		$this->assets->register_scripts();
+		$this->assets->enqueue_styles();
 
 		return array( Assets::BLOCKS );
 	}
@@ -95,14 +90,20 @@ final class PaymentMethod extends AbstractPaymentMethodType {
 	 * @return array<string, mixed>
 	 */
 	public function get_payment_method_data(): array {
+		$only    = CheckoutMethods::only( $this->options );
+		$methods = CheckoutMethods::to_show( $this->options );
+
 		return array_merge(
 			$this->assets->checkout_data(),
 			array(
-				'title'           => FormFields::title_or_default( $this->options->get( Options::TITLE ) ),
+				'title'           => Gateway::checkout_title( $this->options ),
 				'description'     => $this->options->get( Options::DESCRIPTION ),
 				'descriptionHtml' => Assets::description_html( $this->options ),
-				'logos'           => PaymentLogos::for_checkout( $this->options ),
+				'logos'           => Assets::logos( $this->options ),
 				'logoPosition'    => PaymentLogos::position( $this->options->get( Options::LOGO_POSITION ) ),
+				'methods'         => count( $methods ) > 1 || null !== $only ? $methods : array(),
+				'methodField'     => CheckoutMethods::FIELD,
+				'preselected'     => CheckoutMethods::preselected( array_column( $methods, 'id' ) ),
 				'supports'        => $this->get_supported_features(),
 				'notices'         => self::take_notices(),
 			)

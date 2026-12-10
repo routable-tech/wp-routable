@@ -3,7 +3,7 @@ Tags: woocommerce, payments, credit card, checkout, payment gateway
 Requires at least: 6.5
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 0.1.3
+Stable tag: 0.1.7
 WC requires at least: 8.5
 WC tested up to: 10.3
 License: GPLv2 or later
@@ -25,11 +25,11 @@ Routable connects your WooCommerce store to your Routable account. Payments foll
 * Works with the Checkout block and the classic `[woocommerce_checkout]` shortcode, and on the order-pay page.
 * Setup wizard: enter your API endpoint and keys, pick a routing profile and a checkout brand, and the webhook is set up for you.
 * Your own checkout label, with the payment logos you choose before or after it.
-* Payment methods at checkout: one option, whose payment page offers every way to pay, or each method on its own (Card, PayPal, Klarna, Afterpay / Clearpay, Affirm, Amazon Pay, Cash App Pay, Kakao Pay, iDEAL | Wero, Bancontact, P24, Trustly, Multibanco) with its logo. A method the shopper picks goes straight to its page. Kakao Pay shows only in Korean won and Multibanco only in euros.
+* Payment methods at checkout: shoppers choose on the payment page, or from a list on your checkout (Card, PayPal, Klarna, Afterpay / Clearpay, Affirm, Amazon Pay, Cash App Pay, Kakao Pay, iDEAL | Wero, Bancontact, P24, Trustly, Multibanco, Crypto) in your order, each with your own label and icon. A method the shopper picks goes straight to its page. Kakao Pay shows only in Korean won and Multibanco only in euros.
 * Multibanco orders wait On hold while the customer pays their reference, with the details on the order: no email is sent for it.
 * The billing address the shop collects goes with each payment, so Klarna and Trustly don't ask for the country again, and Afterpay and Affirm get the whole address.
 * Inline appearance: automatic, light or dark theme, with your own colours for each.
-* Checkout language: English, Spanish, Simplified Chinese, Portuguese or French, fixed or following your site's language.
+* Checkout language: English, Spanish, Simplified Chinese, Portuguese, French or Hebrew, fixed or following your site's language.
 * 3-D Secure: customers who need to confirm their card are sent to their bank, then back to a confirming page.
 * Each order is charged once, even if the customer clicks Place order twice or the connection drops.
 * Order items, shipping, fees, tax and discounts are sent with the payment when they add up to the order total (you can turn this off).
@@ -108,6 +108,25 @@ This plugin connects to Routable to take payments. Nothing is sent until you ent
 * **Webhooks**: Routable sends payment and refund updates to `/wp-json/routable/v1/webhook` on your store. Each update is signed and checked.
 
 == Changelog ==
+
+= 0.1.7 =
+* Hebrew is a checkout language: the payment page and card fields, right to left.
+
+= 0.1.6 =
+* A customer who goes back to the shop from PayPal, Klarna or their bank's check and pays again is taken back to that payment, where they can finish it or choose another way to pay. Before, they saw "A payment for this order is still in progress" and couldn't pay.
+
+= 0.1.5 =
+* One Routable entry in WooCommerce's payments list: PayPal, Klarna and the rest no longer have entries of their own. Orders already paid with one keep their refunds and updates.
+* "Show methods at checkout" lists the methods you pick inside the Routable option, card last, in the Checkout block and the shortcode checkout. With Inline, card's form is right there. The order says which one was picked.
+* Pick methods from a searchable list with logos, drag them into order, and give each your own label and icon.
+* The "Payment methods" and "Checkout language" settings are saved. Before, choices in them were lost.
+
+= 0.1.4 =
+* Crypto under "Choose methods", with its logo, and in the payment logos you can pick. WooCommerce no longer cancels an unpaid crypto order after its "Hold stock" minutes: it's kept for a day, so coins have time to confirm.
+* An order whose crypto payment came short waits On hold, with a private note of how much arrived and how much is left, and another when more arrives. The customer can pay the rest on the payment page for 3 days from the first coins, and the order is paid once it arrives. No new payment can be started on it meanwhile.
+* Money that reaches a payment after it was closed is noted on the order, so you can ship it or refund the money.
+* Your webhook is updated by itself, within a day, to hear about both.
+* Needs Routable PHP SDK 0.3.0, included in the plugin.
 
 = 0.1.3 =
 * Afterpay / Clearpay, Affirm, Amazon Pay, Cash App Pay, Kakao Pay and Multibanco under "Choose methods", each with its logo, and in the payment logos you can pick.

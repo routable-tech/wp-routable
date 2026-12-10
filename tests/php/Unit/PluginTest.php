@@ -14,7 +14,7 @@ use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Gateway\Gateway;
-use Routable\Woo\Gateway\MethodGateway;
+use Routable\Woo\Payments\OrderMeta;
 use Routable\Woo\Plugin;
 use Routable\Woo\Tests\TestCase;
 
@@ -104,6 +104,46 @@ final class PluginTest extends TestCase {
 		$this->assertFalse( has_action( 'admin_notices', array( $plugin, 'missing_woocommerce_notice' ) ) );
 	}
 
+	public function testThePaymentPagesLinkStaysOutOfTheOrdersApi(): void {
+		do_action( 'woocommerce_loaded' );
+		$plugin = $this->boot();
+		$plugin->init();
+		$this->assertNotFalse( has_filter( 'woocommerce_rest_prepare_shop_order_object', array( $plugin, 'hide_checkout_url' ) ) );
+
+		$id       = new \WC_Meta_Data(
+			array(
+				'id'    => 1,
+				'key'   => OrderMeta::PAYMENT_ID,
+				'value' => 'pay_1',
+			)
+		);
+		$link     = new \WC_Meta_Data(
+			array(
+				'id'    => 2,
+				'key'   => OrderMeta::CHECKOUT_URL,
+				'value' => 'pay_1 https://pay.example.com/p/pay_1#cs_secret',
+			)
+		);
+		$response = new \WP_REST_Response(
+			array(
+				'id'        => 42,
+				'meta_data' => array( $link, $id, $link->get_data() ),
+			)
+		);
+
+		$this->assertSame( $response, $plugin->hide_checkout_url( $response ) );
+		$this->assertSame(
+			array(
+				'id'        => 42,
+				'meta_data' => array( $id ),
+			),
+			$response->get_data()
+		);
+		$this->assertSame( 'x', $plugin->hide_checkout_url( 'x' ) );
+		$plain = new \WP_REST_Response( array( 'id' => 42 ) );
+		$this->assertSame( array( 'id' => 42 ), $plugin->hide_checkout_url( $plain )->get_data() );
+	}
+
 	public function testEveryComponentIsRegistrable(): void {
 		$components = $this->boot()->services()->components();
 
@@ -119,23 +159,18 @@ final class PluginTest extends TestCase {
 		$this->assertContains( \Routable\Woo\Payments\PayLaterOrders::class, $classes );
 	}
 
-	public function testAddGatewayAppendsTheGatewayClassAndEveryMethodsGateway(): void {
-		Functions\stubTranslationFunctions();
-		Functions\when( 'get_option' )->justReturn( false );
+	public function testOneGatewayIsAdded(): void {
+		$this->assertSame( array( 'WC_Gateway_BACS', Gateway::class ), $this->boot()->add_gateway( array( 'WC_Gateway_BACS' ) ) );
+	}
 
-		$gateways = $this->boot()->add_gateway( array( 'WC_Gateway_BACS' ) );
+	public function testAnOrderPaidThroughAMethodsOldGatewayIsRoutables(): void {
+		$plugin = $this->boot();
 
-		$this->assertSame( array( 'WC_Gateway_BACS', Gateway::class ), array_slice( $gateways, 0, 2 ) );
-		$methods = array_slice( $gateways, 2 );
-		$this->assertContainsOnlyInstancesOf( MethodGateway::class, $methods );
-		$this->assertSame(
-			array( 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco' ),
-			array_map( static fn ( MethodGateway $g ): string => $g->id, $methods ),
-			'always, so their orders can be refunded whatever is shown at checkout now'
-		);
-		foreach ( $methods as $gateway ) {
-			$this->assertFalse( $gateway->is_available(), $gateway->id . ' not at checkout with nothing set up' );
-		}
+		$this->assertSame( 'routable', $plugin->order_gateway( 'routable_paypal' ) );
+		$this->assertSame( 'routable', $plugin->order_gateway( 'routable' ) );
+		$this->assertSame( 'stripe', $plugin->order_gateway( 'stripe' ) );
+		$this->assertSame( '', $plugin->order_gateway( '' ) );
+		$this->assertNull( $plugin->order_gateway( null ) );
 	}
 
 	public function testActionLinksPutSettingsFirst(): void {

@@ -34,8 +34,9 @@ use Routable\Woo\Support\Logger;
  * Owner: builder 2.
  *
  * From {@see \Routable\Woo\Gateway\Gateway::process_payment()}, under {@see OrderLock}:
- * 1. Refuses when the order is paid, or its current payment is approved or still in progress (`processing`,
- *    `requires_action`, `requires_capture`), refreshed from the API first.
+ * 1. Refuses when the order is paid or its current payment is approved, refreshed from the API first. One still in
+ *    progress ({@see self::IN_PROGRESS}: the customer pressed Back from PayPal, or from their bank) is gone back to, never
+ *    paid next to ({@see self::resume()}).
  * 2. Redirect: `POST /v1/payments` with amount, currency, `return_url` = {@see ReturnPage::url()}, routing profile
  *    and checkout brand when set, items when on and exact ({@see Items}), description, metadata
  *    (`woo_order_id`, `woo_site`); key {@see Idempotency::redirect_key()}. The same key (a replay, the same checkout
@@ -76,7 +77,7 @@ final class PaymentProcessor {
 	public const TOKEN_PATTERN = '/^otok_[A-Za-z0-9]{24}$/D';
 
 	/** Statuses of a payment that may still be paid: never start another next to it. */
-	private const IN_PROGRESS = array( 'processing', 'requires_action', 'requires_capture' );
+	private const IN_PROGRESS = array( 'processing', 'requires_action', 'requires_capture', 'partially_paid' );
 
 	/** API codes that mean the card fields token can't be used again. */
 	private const SPENT_TOKEN = array( 'card_token_used', 'card_token_expired', 'card_not_found' );
@@ -150,8 +151,15 @@ final class PaymentProcessor {
 					if ( null !== $replayed ) {
 						return $replayed;
 					}
-					$this->guard( $order );
+					$resumed = $this->guard( $order );
+					if ( null !== $resumed ) {
+						return $resumed;
+					}
 					$client = $this->client( $order );
+
+					if ( $inline ) {
+						$order->update_meta_data( OrderMeta::METHOD, $method ); // Not a method picked before.
+					}
 
 					return $inline ? $this->inline( $client, $order, $card_token ) : $this->redirect( $client, $order, $method );
 				}
@@ -383,18 +391,67 @@ final class PaymentProcessor {
 	}
 
 	/**
-	 * Refuses an order that's paid or has a payment in progress.
+	 * Refuses an order that's paid, and takes the customer back to a payment still in progress.
 	 *
 	 * @param \WC_Order $order The order.
+	 * @return array{result: 'success', redirect: string}|null Where to finish it; null when a payment can be made.
 	 * @throws PaymentException Refused.
 	 */
-	private function guard( \WC_Order $order ): void {
-		if ( Outcome::Approved === $this->status->refresh( $order ) ) {
+	private function guard( \WC_Order $order ): ?array {
+		$failed  = Outcome::Failed === $this->status->saved_outcome( $order ) && $order->has_status( 'failed' );
+		$payment = $failed || StatusSync::is_paid( $order ) ? null : $this->status->refresh_payment( $order );
+		if ( StatusSync::is_paid( $order ) || ( null !== $payment && Outcome::Approved === StatusSync::outcome_on( $order, $payment ) ) ) {
 			throw new PaymentException( __( 'This order is paid already.', 'wp-routable' ) );
 		}
-		if ( in_array( (string) $order->get_meta( OrderMeta::PAYMENT_STATUS ), self::IN_PROGRESS, true ) ) {
+		if ( ! in_array( (string) $order->get_meta( OrderMeta::PAYMENT_STATUS ), self::IN_PROGRESS, true ) ) {
+			return null;
+		}
+		$url = null === $payment ? '' : $this->resume( $order, $payment );
+		if ( '' === $url ) {
 			throw new PaymentException( __( 'A payment for this order is still in progress. Please wait a moment and try again.', 'wp-routable' ) );
 		}
+		$this->logger->info( 'Customer sent back to the payment still open.', $this->context( $order, $payment ) );
+
+		return self::success( $url );
+	}
+
+	/**
+	 * Where the customer goes on with the order's payment still in progress: a hosted one's page, which carries on with
+	 * the method they started or lets them pick another; a card fields one's bank, waiting on 3-D Secure; the confirming
+	 * page for one being decided. Whatever they picked this time, it's the same payment, so nothing is ever paid twice.
+	 *
+	 * @param \WC_Order $order   The order.
+	 * @param Payment   $payment Its payment.
+	 * @return string '' for nowhere: made for another total, or no link to it.
+	 */
+	private function resume( \WC_Order $order, Payment $payment ): string {
+		if ( self::fingerprint_of( $order ) !== (string) $order->get_meta( OrderMeta::PAYMENT_FINGERPRINT ) ) {
+			return '';
+		}
+		$url = 'redirect' === (string) $order->get_meta( OrderMeta::INTEGRATION ) ? self::checkout_url( $order, $payment ) : (string) $payment->nextAction?->url;
+		if ( str_starts_with( $url, 'https://' ) ) {
+			return $url;
+		}
+
+		return in_array( $payment->status, array( PaymentStatus::Processing, PaymentStatus::RequiresCapture ), true ) ? $this->return_page->url( $order ) : '';
+	}
+
+	/**
+	 * The link to a hosted payment's page, '' when it isn't kept, or won't open any more: a link with a secret in it (Pro)
+	 * works until the page's own expiry.
+	 *
+	 * @param \WC_Order $order   The order.
+	 * @param Payment   $payment The payment.
+	 */
+	private static function checkout_url( \WC_Order $order, Payment $payment ): string {
+		$saved = explode( ' ', (string) $order->get_meta( OrderMeta::CHECKOUT_URL ), 2 );
+		$url   = $saved[1] ?? '';
+		if ( $payment->id !== $saved[0] ) {
+			return '';
+		}
+		$expires = $payment->checkout?->expiresAt;
+
+		return null !== $expires && str_contains( $url, '#' ) && $expires->getTimestamp() <= time() ? '' : $url;
 	}
 
 	/**
@@ -488,6 +545,9 @@ final class PaymentProcessor {
 		$this->note_created( $order, $payment, $current );
 
 		$url = $payment->checkout?->url;
+		if ( is_string( $url ) && '' !== $url ) {
+			$order->update_meta_data( OrderMeta::CHECKOUT_URL, $payment->id . ' ' . $url );
+		}
 		if ( PaymentStatus::RequiresPaymentMethod === $payment->status && is_string( $url ) && str_starts_with( $url, 'https://' ) ) {
 			$order->update_meta_data( OrderMeta::PAYMENT_STATUS, $payment->status->value );
 			$order->update_meta_data( OrderMeta::LIVEMODE, $payment->livemode ? 'yes' : 'no' );
@@ -804,6 +864,7 @@ final class PaymentProcessor {
 		$order->update_meta_data( OrderMeta::PAYMENT_ID, $payment->id );
 		$order->update_meta_data( OrderMeta::IDEMPOTENCY_KEY, $key );
 		$order->update_meta_data( OrderMeta::INTEGRATION, $integration );
+		$order->delete_meta_data( OrderMeta::CHECKOUT_URL ); // The payment before's.
 	}
 
 	/**

@@ -17,7 +17,7 @@ namespace Routable\Woo\Settings;
 final class CheckoutLanguage {
 
 	/** The languages the payment page and card fields come in. */
-	public const LANGUAGES = array( 'en', 'es', 'zh', 'pt', 'fr' );
+	public const LANGUAGES = array( 'en', 'es', 'zh', 'pt', 'fr', 'he' );
 
 	/** A WordPress locale's language tag that's Traditional Chinese, not ours. */
 	private const TRADITIONAL = array( 'zh_tw', 'zh_hk', 'zh_mo' );
@@ -35,6 +35,7 @@ final class CheckoutLanguage {
 			'zh' => __( 'Chinese (Simplified)', 'wp-routable' ),
 			'pt' => __( 'Portuguese', 'wp-routable' ),
 			'fr' => __( 'French', 'wp-routable' ),
+			'he' => __( 'Hebrew', 'wp-routable' ),
 		);
 	}
 
@@ -60,6 +61,7 @@ final class CheckoutLanguage {
 			return 'en';
 		}
 		$language = explode( '_', $locale )[0];
+		$language = 'iw' === $language ? 'he' : $language; // Hebrew's old code.
 
 		return in_array( $language, self::LANGUAGES, true ) ? $language : 'en';
 	}

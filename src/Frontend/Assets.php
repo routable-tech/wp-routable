@@ -15,6 +15,7 @@ use Routable\Woo\Plugin;
 use Routable\Woo\Services;
 use Routable\Woo\Settings\Appearance;
 use Routable\Woo\Settings\CheckoutLanguage;
+use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\Endpoint;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Settings\PaymentLogos;
@@ -24,7 +25,7 @@ use Routable\Woo\Settings\PaymentLogos;
  * - {@see self::ELEMENTS}: `https://pay.<domain>/elements/v1/elements.js`
  *   ({@see \Routable\Woo\Settings\Endpoint::elements_script()}), no version arg, in the footer; inline only.
  * - {@see self::CLASSIC}: build/classic.js, depends on jquery and (inline) ELEMENTS; enqueued on the shortcode
- *   checkout and the order-pay page when the card fields show.
+ *   checkout and the order-pay page when the card fields show ({@see CheckoutMethods::has_card_fields()}).
  * - {@see self::BLOCKS}: build/blocks.js, registered here, enqueued by the Checkout block through
  *   {@see \Routable\Woo\Blocks\PaymentMethod}.
  * - {@see self::CONFIRM}: build/confirm.js + build/confirm.css, enqueued by {@see ReturnPage}.
@@ -51,6 +52,20 @@ final class Assets implements Registrable {
 	/** Beats the themes' and WooCommerce's rules for images in a payment method's label. */
 	private const LOGO_IMAGE_STYLE = 'display:block;width:38px;height:24px;max-height:none;margin:0;padding:0;float:none;border:0;box-shadow:none';
 
+	/** The methods' list, on both checkouts. A method's box shows while it's picked. */
+	private const METHOD_STYLES = '.routable-methods{margin:0;padding:0;border:0;min-width:0}'
+		. '.routable-methods__legend{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
+		. '.routable-method{border:1px solid rgba(128,128,128,.35);border-bottom-width:0;background:transparent}'
+		. '.routable-method:first-of-type{border-start-start-radius:6px;border-start-end-radius:6px}'
+		. '.routable-method:last-of-type{border-bottom-width:1px;border-end-start-radius:6px;border-end-end-radius:6px}'
+		. '.routable-method{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;padding:0 14px}'
+		. '.routable-methods .routable-method>input[type=radio]{flex:none;margin:0;position:static;float:none}'
+		. '.routable-methods .routable-method>label{display:flex;flex:1;align-items:center;justify-content:space-between;gap:10px;min-height:52px;margin:0;padding:0;font-weight:inherit;cursor:pointer}'
+		. '.routable-methods .routable-method__icon{display:block;flex:none;width:auto;height:24px;max-width:72px;max-height:24px;margin:0;padding:0;float:none;border:0;box-shadow:none;object-fit:contain}'
+		. '.routable-method__box{display:none;flex:0 0 100%;min-width:0;padding:0 0 14px}'
+		. '.routable-method>input:checked~.routable-method__box{display:block}'
+		. '.routable-method__box p{margin:0}';
+
 	/**
 	 * The front end bundles: handle => build entry.
 	 */
@@ -69,11 +84,11 @@ final class Assets implements Registrable {
 
 	/**
 	 * Hooks: wp_enqueue_scripts → register_scripts() (early, so others can enqueue the handles), then
-	 * enqueue_classic().
+	 * enqueue_checkout().
 	 */
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ), 5 );
-		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_classic' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout' ) );
 	}
 
 	/**
@@ -117,21 +132,21 @@ final class Assets implements Registrable {
 	}
 
 	/**
-	 * Enqueues the classic checkout script where the card fields show: the shortcode checkout (not the Checkout
-	 * block, which loads its own) and the order-pay page.
+	 * On a checkout: its styles, and the classic checkout's script where the card fields show, the shortcode checkout
+	 * (not the Checkout block, which loads its own) and the order-pay page.
 	 */
-	public function enqueue_classic(): void {
+	public function enqueue_checkout(): void {
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_order_received_page() ) {
-			return;
-		}
-		if ( ! is_checkout_pay_page() && has_block( 'woocommerce/checkout' ) ) {
 			return;
 		}
 		$options = $this->services->options();
 		if ( ! $options->yes( Options::ENABLED ) || ! $options->is_connected() ) {
 			return;
 		}
-		$this->enqueue_logo_styles( $options );
+		$this->enqueue_styles();
+		if ( ! is_checkout_pay_page() && has_block( 'woocommerce/checkout' ) ) {
+			return;
+		}
 		if ( '' === $this->elements_script( $options ) ) {
 			return;
 		}
@@ -150,7 +165,7 @@ final class Assets implements Registrable {
 	 */
 	public function checkout_data(): array {
 		$options     = $this->services->options();
-		$integration = $options->integration();
+		$integration = CheckoutMethods::has_card_fields( $options ) ? 'inline' : 'redirect';
 		$data        = array( 'integration' => $integration );
 
 		if ( 'inline' === $integration ) {
@@ -163,6 +178,7 @@ final class Assets implements Registrable {
 		$data['i18n']       = array(
 			'unavailable' => __( 'Card payments are unavailable right now. Please choose another payment method.', 'wp-routable' ),
 			'failed'      => __( 'Your card could not be checked. Please try again.', 'wp-routable' ),
+			'howToPay'    => __( 'How to pay', 'wp-routable' ),
 			'invalid'     => __( 'Please check your card details.', 'wp-routable' ),
 		);
 
@@ -170,18 +186,50 @@ final class Assets implements Registrable {
 	}
 
 	/**
-	 * From {@see \Routable\Woo\Gateway\Gateway::payment_fields()}: the description, and for inline the card fields'
-	 * container (templates/checkout/card-fields.php) with the hidden token input.
+	 * From {@see \Routable\Woo\Gateway\Gateway::payment_fields()}: the description, then the methods to pick from
+	 * (templates/checkout/methods.php) or the only one's description, or, with no methods shown, the card fields
+	 * (templates/checkout/card-fields.php, inline).
 	 */
 	public function payment_fields(): void {
 		$options     = $this->services->options();
 		$description = self::description_html( $options );
+		$methods     = CheckoutMethods::to_show( $options );
+		$card_fields = CheckoutMethods::has_card_fields( $options );
 
-		if ( 'inline' !== $options->integration() ) {
-			echo $description; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above with wp_kses_post().
+		if ( count( $methods ) > 1 ) {
+			wc_get_template(
+				'checkout/methods.php',
+				array(
+					'description' => $description,
+					'methods'     => $methods,
+					'picked'      => CheckoutMethods::preselected( array_column( $methods, 'id' ) ),
+					'field'       => CheckoutMethods::FIELD,
+					'card_fields' => $card_fields ? self::card_fields( '' ) : '',
+				),
+				'wp-routable/',
+				Plugin::instance()->path( 'templates/' )
+			);
 			return;
 		}
 
+		if ( $card_fields ) {
+			echo self::card_fields( $description ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A template, escaped there.
+			return;
+		}
+
+		echo $description; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above with wp_kses_post().
+		if ( array() !== $methods ) {
+			echo '<p>' . esc_html( $methods[0]['description'] ) . '</p>';
+		}
+	}
+
+	/**
+	 * The card fields' template.
+	 *
+	 * @param string $description The description above them, as HTML.
+	 */
+	private static function card_fields( string $description ): string {
+		ob_start();
 		wc_get_template(
 			'checkout/card-fields.php',
 			array(
@@ -191,6 +239,8 @@ final class Assets implements Registrable {
 			'wp-routable/',
 			Plugin::instance()->path( 'templates/' )
 		);
+
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -207,12 +257,33 @@ final class Assets implements Registrable {
 	}
 
 	/**
-	 * The chosen payment logos as the classic checkout prints them, or '' when there are none.
+	 * The logos in the checkout label: the method's icon when it's the only one, else the logos the shop picked.
+	 *
+	 * @param Options $options The settings.
+	 * @return list<array{id: string, label: string, url: string}>
+	 */
+	public static function logos( Options $options ): array {
+		$only = CheckoutMethods::only( $options );
+		if ( null === $only ) {
+			return PaymentLogos::for_checkout( $options );
+		}
+
+		return array(
+			array(
+				'id'    => $only,
+				'label' => CheckoutMethods::label( $options, $only ),
+				'url'   => CheckoutMethods::icon( $options, $only ),
+			),
+		);
+	}
+
+	/**
+	 * The logos as the classic checkout prints them, or '' when there are none.
 	 *
 	 * @param Options $options The settings.
 	 */
 	public static function logos_html( Options $options ): string {
-		$logos = PaymentLogos::for_checkout( $options );
+		$logos = self::logos( $options );
 		if ( array() === $logos ) {
 			return '';
 		}
@@ -226,18 +297,20 @@ final class Assets implements Registrable {
 	}
 
 	/**
-	 * The classic checkout's logo layout, when there are logos: an inline style on a handle with no file.
-	 *
-	 * @param Options $options The settings.
+	 * The checkouts' styles: the logos' layout and the methods' list, whichever show. Inline, on a handle with no file;
+	 * once a request.
 	 */
-	private function enqueue_logo_styles( Options $options ): void {
-		if ( array() === PaymentLogos::for_checkout( $options ) ) {
+	public function enqueue_styles(): void {
+		$options = $this->services->options();
+		$styles  = ( array() === self::logos( $options ) ? '' : self::LOGO_STYLES )
+			. ( count( CheckoutMethods::offered( $options ) ) > 1 ? self::METHOD_STYLES : '' );
+		if ( '' === $styles || wp_style_is( self::LOGOS, 'registered' ) ) {
 			return;
 		}
 		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- No file: only the inline style below.
 		wp_register_style( self::LOGOS, false, array(), Plugin::VERSION );
 		wp_enqueue_style( self::LOGOS );
-		wp_add_inline_style( self::LOGOS, self::LOGO_STYLES );
+		wp_add_inline_style( self::LOGOS, $styles );
 	}
 
 	/**
@@ -246,7 +319,7 @@ final class Assets implements Registrable {
 	 * @param Options $options The settings.
 	 */
 	private function elements_script( Options $options ): string {
-		if ( 'inline' !== $options->integration() || '' === $options->public_key() ) {
+		if ( ! CheckoutMethods::has_card_fields( $options ) ) {
 			return '';
 		}
 		try {
