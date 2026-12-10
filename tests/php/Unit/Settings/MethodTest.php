@@ -180,13 +180,4 @@ final class MethodTest extends TestCase {
 			$this->assertSame( $want, file_get_contents( self::ROOT . '/assets/logos/' . $id . '.svg' ), $id );
 		}
 	}
-
-	/** The Checkout block registers each method from its own list: it must name every method besides card, in order. */
-	public function testTheCheckoutBlockListsEveryMethodBesidesCard(): void {
-		$script = (string) file_get_contents( self::ROOT . '/assets/src/blocks/index.js' );
-		$this->assertSame( 1, preg_match( '/const METHODS = \[([^\]]*)\];/', $script, $match ) );
-		preg_match_all( "/'([a-z0-9_]+)'/", $match[1], $ids );
-
-		$this->assertSame( array_values( array_diff( array_keys( Method::all() ), array( CheckoutMethods::CARD ) ) ), $ids[1] );
-	}
 }

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Routable\Woo\Gateway;
 
 use Routable\Woo\Admin\CheckoutSettings;
+use Routable\Woo\Admin\MethodsField;
 use Routable\Woo\Admin\View;
 use Routable\Woo\Frontend\Assets;
 use Routable\Woo\Payments\PaymentException;
@@ -105,6 +106,16 @@ class Gateway extends \WC_Payment_Gateway {
 	}
 
 	/**
+	 * The methods to show's table row: WooCommerce's settings API calls it for {@see FormFields::TYPE_METHODS} fields.
+	 *
+	 * @param string               $key   The setting.
+	 * @param array<string, mixed> $field The field.
+	 */
+	public function generate_routable_methods_html( string $key, array $field ): string {
+		return MethodsField::html( $this->services()->options(), $key, (string) ( $field['title'] ?? '' ) );
+	}
+
+	/**
 	 * Saves the settings screen's current tab.
 	 *
 	 * @return bool
@@ -114,33 +125,39 @@ class Gateway extends \WC_Payment_Gateway {
 	}
 
 	/**
-	 * Available when enabled, connected, and for inline when a public key is saved; while the shop chooses methods
-	 * ({@see CheckoutMethods}), it's Card, there only when ticked.
+	 * At checkout when on, connected, and with a way to pay ({@see CheckoutMethods::at_checkout()}).
 	 *
 	 * @return bool
 	 */
 	public function is_available() {
-		if ( ! parent::is_available() ) {
-			return false;
-		}
-		$options = $this->services()->options();
-		if ( CheckoutMethods::choosing( $options ) && ! CheckoutMethods::is_chosen( $options, CheckoutMethods::CARD ) ) {
-			return false;
-		}
-
-		return $options->is_connected() && ( 'redirect' === $options->integration() || '' !== $options->public_key() );
+		return parent::is_available() && CheckoutMethods::at_checkout( $this->services()->options() );
 	}
 
 	/**
-	 * What a payment through this gateway is made to be paid with (the payment's `payment_method`): card while the shop
-	 * chooses methods, else '' (the payment page offers every way to pay).
+	 * The checkout label; in the admin, always the shop's.
+	 *
+	 * @return string
 	 */
-	public function checkout_method(): string {
-		return CheckoutMethods::choosing( $this->services()->options() ) ? CheckoutMethods::CARD : '';
+	public function get_title() {
+		$options = $this->services()->options();
+		$only    = CheckoutMethods::only( $options );
+
+		return null === $only || is_admin() ? parent::get_title() : CheckoutMethods::label( $options, $only );
 	}
 
 	/**
-	 * The chosen payment logos, which WooCommerce's classic checkout prints in the method's label.
+	 * The checkout label: the shop's, or the method's when it's the only one.
+	 *
+	 * @param Options $options The settings.
+	 */
+	public static function checkout_title( Options $options ): string {
+		$only = CheckoutMethods::only( $options );
+
+		return null === $only ? FormFields::title_or_default( $options->get( Options::TITLE ) ) : CheckoutMethods::label( $options, $only );
+	}
+
+	/**
+	 * The logos WooCommerce's classic checkout prints in the label.
 	 *
 	 * @return string
 	 */
@@ -170,11 +187,21 @@ class Gateway extends \WC_Payment_Gateway {
 			return array( 'result' => 'failure' );
 		}
 
-		$method = $this->checkout_method();
-		$token  = '';
+		$method = $this->picked_method( $order );
+		if ( null === $method ) {
+			wc_add_notice( __( 'Please choose how to pay.', 'wp-routable' ), 'error' );
+
+			return array( 'result' => 'failure' );
+		}
+
+		$token = '';
 		if ( '' === $method || CheckoutMethods::CARD === $method ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce (or the Store API its own) before calling.
 			$token = isset( $_POST[ PaymentProcessor::TOKEN_FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ PaymentProcessor::TOKEN_FIELD ] ) ) : '';
+		}
+		if ( '' !== $method ) {
+			// "PayPal" rather than the Routable option's label: on the order, its emails and the order list.
+			$order->set_payment_method_title( CheckoutMethods::label( $this->services()->options(), $method ) );
 		}
 
 		try {
@@ -184,6 +211,27 @@ class Gateway extends \WC_Payment_Gateway {
 
 			return array( 'result' => 'failure' );
 		}
+	}
+
+	/**
+	 * What an order is paid with (the payment's `payment_method`): the method the shopper picked among those shown for
+	 * the order's currency, or the only one; '' when the payment page offers every way to pay; null when none was picked.
+	 *
+	 * @param \WC_Order $order The order.
+	 */
+	private function picked_method( \WC_Order $order ): ?string {
+		$options = $this->services()->options();
+		if ( ! CheckoutMethods::choosing( $options ) ) {
+			return '';
+		}
+		$offered = CheckoutMethods::offered( $options, (string) $order->get_currency() );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- As the token's.
+		$picked = isset( $_POST[ CheckoutMethods::FIELD ] ) && is_string( $_POST[ CheckoutMethods::FIELD ] ) ? sanitize_key( wp_unslash( $_POST[ CheckoutMethods::FIELD ] ) ) : '';
+		if ( '' === $picked && 1 === count( $offered ) ) {
+			return $offered[0];
+		}
+
+		return in_array( $picked, $offered, true ) ? $picked : null;
 	}
 
 	/**

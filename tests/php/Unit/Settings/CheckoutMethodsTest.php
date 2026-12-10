@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the payment methods shown at checkout: one Routable option, or each chosen method on its own.
+ * Tests for the payment methods shown at checkout: the payment page's choice, or the shop's list.
  *
  * @package Routable\Woo
  */
@@ -13,8 +13,8 @@ use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Plugin;
 use Routable\Woo\Settings\CheckoutMethods;
-use Routable\Woo\Settings\FormFields;
 use Routable\Woo\Settings\Method;
+use Routable\Woo\Settings\MethodList;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Tests\TestCase;
 use Routable\Woo\Vendor\Routable\Enum\PayMethod;
@@ -28,6 +28,17 @@ final class CheckoutMethodsTest extends TestCase {
 		Functions\when( 'plugin_dir_url' )->justReturn( 'https://shop.example/wp-content/plugins/wp-routable/' );
 		Functions\when( 'register_activation_hook' )->justReturn( null );
 		Functions\when( 'register_deactivation_hook' )->justReturn( null );
+		Functions\when( 'sanitize_text_field' )->alias( static fn ( $v ): string => trim( strip_tags( (string) $v ) ) );
+		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
+		Functions\when( 'absint' )->alias( static fn ( $v ): int => abs( (int) $v ) );
+		Functions\when( 'get_post_mime_type' )->alias(
+			static fn ( $id ) => array(
+				7 => 'image/png',
+				8 => 'image/svg+xml',
+				9 => 'application/pdf',
+			)[ $id ] ?? false
+		);
+		Functions\when( 'wp_get_attachment_image_url' )->alias( static fn ( $id ) => 7 === $id ? 'https://shop.example/pp.png' : false );
 		Plugin::boot( '/nowhere/wp-routable/wp-routable.php' );
 	}
 
@@ -40,28 +51,47 @@ final class CheckoutMethodsTest extends TestCase {
 		return new Options( $values );
 	}
 
-	public function testTheMethodsInDisplayOrderWithTheirLabels(): void {
-		$this->assertSame( array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'kakao_pay', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco', 'crypto' ), CheckoutMethods::ids() );
-		$this->assertSame( 'Card', CheckoutMethods::label( 'card' ) );
-		$this->assertSame( 'PayPal', CheckoutMethods::label( 'paypal' ) );
-		$this->assertSame( 'iDEAL | Wero', CheckoutMethods::label( 'ideal' ) );
-		$this->assertSame( 'P24', CheckoutMethods::label( 'p24' ) );
-		$this->assertSame( 'Afterpay / Clearpay', CheckoutMethods::label( 'afterpay' ) );
-		$this->assertSame( 'Affirm', CheckoutMethods::label( 'affirm' ) );
-		$this->assertSame( 'Amazon Pay', CheckoutMethods::label( 'amazon_pay' ) );
-		$this->assertSame( 'Cash App Pay', CheckoutMethods::label( 'cashapp' ) );
-		$this->assertSame( 'Kakao Pay', CheckoutMethods::label( 'kakao_pay' ) );
-		$this->assertSame( 'Multibanco', CheckoutMethods::label( 'multibanco' ) );
-		$this->assertSame( 'bitcoin', CheckoutMethods::label( 'bitcoin' ), 'an unknown method keeps its ID' );
+	private const ALL = array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'kakao_pay', 'ideal', 'bancontact', 'p24', 'trustly', 'multibanco', 'crypto' );
+
+	/**
+	 * A connected shop showing these methods.
+	 *
+	 * @param list<string>          $ids    The methods, or rows of them.
+	 * @param array<string, string> $change What differs.
+	 */
+	private static function showing( array $ids, array $change = array() ): Options {
+		$rows = array_map( static fn ( string|array $m ): array => is_array( $m ) ? $m : array( 'id' => $m ), $ids );
+
+		return self::options(
+			$change + array(
+				Options::CHECKOUT_METHODS => 'choose',
+				Options::METHOD_LIST      => (string) json_encode( $rows ),
+				Options::ENABLED          => 'yes',
+				Options::ENDPOINT         => 'https://api.example.com',
+				Options::SECRET_KEY       => 'sk_test_abc',
+				Options::PUBLIC_KEY       => 'pk_test_abc',
+				Options::ACCOUNT_ID       => 'acct_1',
+				Options::ACCOUNT_MODE     => 'pro',
+			)
+		);
 	}
 
-	/** Its ids, names and logos are the definitions' ({@see Method}). */
-	public function testTheMethodsAreTheDefinitions(): void {
-		$this->assertSame( array_keys( Method::all() ), CheckoutMethods::ids() );
+	/**
+	 * @param Options $options The settings.
+	 * @return list<string>
+	 */
+	private static function configured( Options $options ): array {
+		return array_column( CheckoutMethods::configured( $options ), 'id' );
+	}
+
+	public function testTheMethodsAreTheDefinitionsEachWithALogo(): void {
+		$this->assertSame( self::ALL, CheckoutMethods::ids() );
 		foreach ( Method::all() as $id => $method ) {
-			$this->assertSame( $method->name, CheckoutMethods::label( $id ), $id );
-			$this->assertSame( 'card' === $id ? null : $id, CheckoutMethods::logo( $id ), $id );
+			$this->assertSame( $method->name, CheckoutMethods::default_label( $id ), $id );
+			$this->assertFileExists( __DIR__ . '/../../../../assets/logos/' . $id . '.svg' );
+			$this->assertStringEndsWith( '/assets/logos/' . $id . '.svg', CheckoutMethods::default_icon( $id ) );
 		}
+		$this->assertSame( 'bitcoin', CheckoutMethods::default_label( 'bitcoin' ), 'an unknown method keeps its ID' );
 	}
 
 	/** The payment's payment_method is sent only as an SDK PayMethod: a method that isn't one would go unsent. */
@@ -73,85 +103,284 @@ final class CheckoutMethodsTest extends TestCase {
 		}
 	}
 
-	public function testOneOptionByDefault(): void {
+	public function testThePaymentPageOffersEveryWayByDefault(): void {
 		$options = self::options( array() );
 
 		$this->assertFalse( CheckoutMethods::choosing( $options ) );
-		$this->assertSame( array(), CheckoutMethods::chosen( $options ) );
+		$this->assertSame( array(), CheckoutMethods::offered( $options ) );
 	}
 
 	/**
-	 * @return iterable<string, array{array<string, string>, list<string>}>
+	 * @return iterable<string, array{string, list<string>}>
 	 */
-	public static function chosen(): iterable {
-		yield 'nothing ticked' => array( array(), array() );
-		yield 'card only' => array( array( 'method_card' => 'yes' ), array( 'card' ) );
-		yield 'card and PayPal' => array(
-			array(
-				'method_paypal' => 'yes',
-				'method_card'   => 'yes',
-			),
-			array( 'card', 'paypal' ),
+	public static function lists(): iterable {
+		yield 'the shop\'s order' => array( '[{"id":"klarna"},{"id":"paypal"}]', array( 'klarna', 'paypal' ) );
+		yield 'card is last wherever it was' => array( '[{"id":"card"},{"id":"paypal"},{"id":"klarna"}]', array( 'paypal', 'klarna', 'card' ) );
+		yield 'an unknown method is dropped' => array( '[{"id":"bitcoin"},{"id":"paypal"}]', array( 'paypal' ) );
+		yield 'once each' => array( '[{"id":"paypal"},{"id":"paypal"}]', array( 'paypal' ) );
+		yield 'none' => array( '[]', array() );
+		yield 'not JSON' => array( 'paypal', array() );
+		yield 'odd rows' => array( '["paypal",null,{"label":"x"},{"id":7},{"id":"klarna","label":7,"icon":"x"}]', array( 'klarna' ) );
+	}
+
+	/**
+	 * @param string       $saved The saved list.
+	 * @param list<string> $want  The methods.
+	 */
+	#[DataProvider( 'lists' )]
+	public function testTheSavedList( string $saved, array $want ): void {
+		$this->assertSame( $want, self::configured( self::options( array( Options::METHOD_LIST => $saved ) ) ) );
+	}
+
+	public function testMethodsTickedInAnOlderVersionCarryOver(): void {
+		$ticks = array(
+			'method_card'   => 'yes',
+			'method_paypal' => 'yes',
+			'method_klarna' => 'no',
+			'method_ideal'  => 'yes',
 		);
-		yield 'methods without card, in display order' => array(
-			array(
-				'method_trustly' => 'yes',
-				'method_klarna'  => 'yes',
-				'method_ideal'   => 'no',
+
+		$this->assertSame( array( 'paypal', 'ideal', 'card' ), self::configured( self::options( $ticks ) ) );
+		$this->assertSame( array(), self::configured( self::options( $ticks + array( Options::METHOD_LIST => '[]' ) ) ), 'until a list is saved' );
+	}
+
+	public function testWithNoneSavedThePaymentPageOffersEveryWay(): void {
+		$options = self::showing( array() );
+
+		$this->assertFalse( CheckoutMethods::choosing( $options ) );
+		$this->assertTrue( CheckoutMethods::at_checkout( $options, 'EUR' ) );
+	}
+
+	public function testAnUnknownModeShowsNoMethods(): void {
+		$this->assertFalse( CheckoutMethods::choosing( self::showing( array( 'paypal' ), array( Options::CHECKOUT_METHODS => 'every' ) ) ) );
+	}
+
+	/**
+	 * @return iterable<string, array{string, list<string>}>
+	 */
+	public static function byCurrency(): iterable {
+		yield 'euros' => array( 'EUR', array( 'paypal', 'multibanco', 'card' ) );
+		yield 'won' => array( 'KRW', array( 'paypal', 'kakao_pay', 'card' ) );
+		yield 'dollars' => array( 'usd', array( 'paypal', 'card' ) );
+	}
+
+	/**
+	 * @param string       $currency The checkout's currency.
+	 * @param list<string> $want     The methods shown.
+	 */
+	#[DataProvider( 'byCurrency' )]
+	public function testOnlyMethodsPaidInTheCurrencyAreShown( string $currency, array $want ): void {
+		$this->assertSame( $want, CheckoutMethods::offered( self::showing( array( 'card', 'paypal', 'kakao_pay', 'multibanco' ) ), $currency ) );
+	}
+
+	/**
+	 * @return iterable<string, array{array<string, string>, bool}>
+	 */
+	public static function cardInline(): iterable {
+		$inline = array( Options::INTEGRATION => 'inline' );
+		yield 'redirect needs no public key' => array( array( Options::PUBLIC_KEY => '' ), true );
+		yield 'inline' => array( $inline, true );
+		yield 'inline with no public key' => array( $inline + array( Options::PUBLIC_KEY => '' ), false );
+		yield 'inline on Lite is redirect' => array(
+			$inline + array(
+				Options::PUBLIC_KEY   => '',
+				Options::ACCOUNT_MODE => 'lite',
 			),
-			array( 'klarna', 'trustly' ),
-		);
-		yield 'every one' => array(
-			array_fill_keys(
-				array( 'method_card', 'method_paypal', 'method_klarna', 'method_afterpay', 'method_affirm', 'method_amazon_pay', 'method_cashapp', 'method_ideal', 'method_bancontact', 'method_p24', 'method_trustly' ),
-				'yes'
-			),
-			array( 'card', 'paypal', 'klarna', 'afterpay', 'affirm', 'amazon_pay', 'cashapp', 'ideal', 'bancontact', 'p24', 'trustly' ),
+			true,
 		);
 	}
 
 	/**
-	 * @param array<string, string> $ticked The ticks.
-	 * @param list<string>          $want   What's chosen.
+	 * @param array<string, string> $change The settings.
+	 * @param bool                  $shown  Whether card is.
 	 */
-	#[DataProvider( 'chosen' )]
-	public function testChosenAreTheTickedOnesInDisplayOrder( array $ticked, array $want ): void {
-		$this->assertSame( $want, CheckoutMethods::chosen( self::options( array( Options::CHECKOUT_METHODS => 'choose' ) + $ticked ) ) );
+	#[DataProvider( 'cardInline' )]
+	public function testCardIsShownOnlyWhenItCanBePaidWith( array $change, bool $shown ): void {
+		$offered = CheckoutMethods::offered( self::showing( array( 'paypal', 'card' ), $change ), 'EUR' );
+
+		$this->assertSame( $shown ? array( 'paypal', 'card' ) : array( 'paypal' ), $offered );
 	}
 
-	public function testTicksCountOnlyWhileChoosing(): void {
-		$options = self::options(
+	/**
+	 * @return iterable<string, array{list<string>, array<string, string>, bool}>
+	 */
+	public static function cardFields(): iterable {
+		$inline = array( Options::INTEGRATION => 'inline' );
+		$one    = array( Options::CHECKOUT_METHODS => 'one' );
+		yield 'inline, card shown' => array( array( 'paypal', 'card' ), $inline, true );
+		yield 'inline, only card' => array( array( 'card' ), $inline, true );
+		yield 'inline, card not shown' => array( array( 'paypal' ), $inline, false );
+		yield 'inline, no methods shown' => array( array( 'paypal' ), $inline + $one, true );
+		yield 'redirect' => array( array( 'card' ), array(), false );
+		yield 'no public key' => array( array( 'card' ), $inline + array( Options::PUBLIC_KEY => '' ), false );
+	}
+
+	/**
+	 * @param list<string>          $ids    The methods.
+	 * @param array<string, string> $change The settings.
+	 * @param bool                  $want   Whether the checkout has the card fields.
+	 */
+	#[DataProvider( 'cardFields' )]
+	public function testTheCardFieldsShowWhenCardIsAWayToPay( array $ids, array $change, bool $want ): void {
+		$this->assertSame( $want, CheckoutMethods::has_card_fields( self::showing( $ids, $change ), 'EUR' ) );
+	}
+
+	/**
+	 * @return iterable<string, array{list<string>, array<string, string>, string, bool}>
+	 */
+	public static function atCheckout(): iterable {
+		$inline_no_key = array(
+			Options::INTEGRATION => 'inline',
+			Options::PUBLIC_KEY  => '',
+		);
+		yield 'showing methods' => array( array( 'paypal' ), array(), 'EUR', true );
+		yield 'none in this currency' => array( array( 'multibanco' ), array(), 'USD', false );
+		yield 'off' => array( array( 'paypal' ), array( Options::ENABLED => 'no' ), 'EUR', false );
+		yield 'not connected' => array( array( 'paypal' ), array( Options::SECRET_KEY => '' ), 'EUR', false );
+		yield 'inline with no key, another method' => array( array( 'paypal', 'card' ), $inline_no_key, 'EUR', true );
+		yield 'inline with no key, only card' => array( array( 'card' ), $inline_no_key, 'EUR', false );
+		yield 'inline with no key, no methods shown' => array( array(), $inline_no_key, 'EUR', false );
+	}
+
+	/**
+	 * @param list<string>          $ids      The methods.
+	 * @param array<string, string> $change   The settings.
+	 * @param string                $currency The currency.
+	 * @param bool                  $want     Whether Routable is at checkout.
+	 */
+	#[DataProvider( 'atCheckout' )]
+	public function testRoutableIsAtCheckoutWithAWayToPay( array $ids, array $change, string $currency, bool $want ): void {
+		$this->assertSame( $want, CheckoutMethods::at_checkout( self::showing( $ids, $change ), $currency ) );
+	}
+
+	public function testTheOnlyMethod(): void {
+		$this->assertSame( 'paypal', CheckoutMethods::only( self::showing( array( 'paypal' ) ), 'EUR' ) );
+		$this->assertSame( 'paypal', CheckoutMethods::only( self::showing( array( 'paypal', 'multibanco' ) ), 'USD' ), 'the only one in dollars' );
+		$this->assertNull( CheckoutMethods::only( self::showing( array( 'card' ) ), 'EUR' ), 'card keeps the shop\'s label' );
+		$this->assertNull( CheckoutMethods::only( self::showing( array( 'paypal', 'card' ) ), 'EUR' ) );
+	}
+
+	public function testCardIsPickedAlreadyElseTheFirst(): void {
+		$this->assertSame( 'card', CheckoutMethods::preselected( array( 'paypal', 'card' ) ) );
+		$this->assertSame( 'klarna', CheckoutMethods::preselected( array( 'klarna', 'paypal' ) ) );
+		$this->assertSame( '', CheckoutMethods::preselected( array() ) );
+	}
+
+	public function testWhatACheckoutShowsOfEach(): void {
+		$options = self::showing(
 			array(
-				Options::CHECKOUT_METHODS => 'one',
-				'method_paypal'           => 'yes',
+				array(
+					'id'    => 'paypal',
+					'label' => 'Pay with PayPal',
+					'icon'  => 7,
+				),
+				array(
+					'id'   => 'multibanco',
+					'icon' => 404,
+				),
+				array( 'id' => 'crypto' ),
+				array( 'id' => 'card' ),
 			)
 		);
+		$logos   = 'https://shop.example/wp-content/plugins/wp-routable/assets/logos/';
 
-		$this->assertSame( array(), CheckoutMethods::chosen( $options ) );
-		$this->assertFalse( CheckoutMethods::is_chosen( $options, 'paypal' ) );
+		$this->assertSame(
+			array(
+				array(
+					'id'          => 'paypal',
+					'label'       => 'Pay with PayPal',
+					'icon'        => 'https://shop.example/pp.png',
+					'description' => 'You\'ll be taken to Pay with PayPal to pay.',
+				),
+				array(
+					'id'          => 'multibanco',
+					'label'       => 'Multibanco',
+					'icon'        => $logos . 'multibanco.svg',
+					'description' => 'You\'ll get the details to pay with Multibanco after placing your order.',
+				),
+				array(
+					'id'          => 'crypto',
+					'label'       => 'Crypto',
+					'icon'        => $logos . 'crypto.svg',
+					'description' => 'You\'ll be taken to the payment page to pay with crypto.',
+				),
+				array(
+					'id'          => 'card',
+					'label'       => 'Card',
+					'icon'        => $logos . 'card.svg',
+					'description' => 'You\'ll be taken to the payment page to pay by card.',
+				),
+			),
+			CheckoutMethods::to_show( $options, 'EUR' )
+		);
 	}
 
-	public function testAnUnknownModeIsOneOption(): void {
-		$this->assertFalse( CheckoutMethods::choosing( self::options( array( Options::CHECKOUT_METHODS => 'every' ) ) ) );
+	public function testWhatTheFormPostedIsSaved(): void {
+		$posted = array(
+			'ids'   => array( 'card', 'paypal', 'klarna', 'bitcoin' ),
+			'order' => array( 'klarna', 'trustly', 'paypal', 'card' ),
+			'label' => array(
+				'klarna'  => ' <b>Pay in 3</b> ',
+				'paypal'  => 'PayPal',
+				'trustly' => 'Bank',
+			),
+			'icon'  => array(
+				'klarna' => '7',
+				'paypal' => '9',
+				'card'   => '8',
+			),
+		);
+
+		$this->assertSame(
+			array(
+				array( 'klarna', 'Pay in 3', 7 ),
+				array( 'paypal', '', 0 ), // Its own name, and a PDF.
+				array( 'card', '', 8 ),
+			),
+			array_map(
+				static fn ( $m ): array => array( $m->id, $m->label, $m->icon ),
+				MethodList::parse( MethodList::from_post( $posted ) )
+			)
+		);
 	}
 
 	/**
-	 * @return iterable<string, array{string, string}>
+	 * @return iterable<string, array{mixed}>
 	 */
-	public static function gateways(): iterable {
-		yield 'card is the Routable gateway' => array( 'card', 'routable' );
-		yield 'paypal' => array( 'paypal', 'routable_paypal' );
-		yield 'ideal' => array( 'ideal', 'routable_ideal' );
-		yield 'trustly' => array( 'trustly', 'routable_trustly' );
-		yield 'kakao_pay' => array( 'kakao_pay', 'routable_kakao_pay' );
-		yield 'multibanco' => array( 'multibanco', 'routable_multibanco' );
-		yield 'crypto' => array( 'crypto', 'routable_crypto' );
+	public static function nothingPosted(): iterable {
+		yield 'nothing' => array( null );
+		yield 'a string' => array( 'paypal' );
+		yield 'none picked' => array( array( 'order' => array( 'paypal' ) ) );
+		yield 'odd values' => array(
+			array(
+				'ids'   => 'paypal',
+				'order' => array( array( 'paypal' ) ),
+				'label' => 'x',
+			),
+		);
 	}
 
-	#[DataProvider( 'gateways' )]
-	public function testEachMethodsGatewayAndBack( string $method, string $gateway ): void {
-		$this->assertSame( $gateway, CheckoutMethods::gateway_id( $method ) );
-		$this->assertSame( 'card' === $method ? null : $method, CheckoutMethods::of_gateway( $gateway ) );
+	#[DataProvider( 'nothingPosted' )]
+	public function testNoMethodsPicked( mixed $posted ): void {
+		$this->assertSame( '[]', MethodList::from_post( $posted ) );
+	}
+
+	public function testAPickedMethodWithNoPlaceInTheOrderGoesLast(): void {
+		$posted = array(
+			'ids'   => array( 'paypal', 'klarna' ),
+			'order' => array( 'klarna' ),
+		);
+
+		$this->assertSame( array( 'klarna', 'paypal' ), array_column( MethodList::parse( MethodList::from_post( $posted ) ), 'id' ) );
+	}
+
+	public function testALongLabelIsCut(): void {
+		$posted = array(
+			'ids'   => array( 'paypal' ),
+			'label' => array( 'paypal' => str_repeat( 'é', 80 ) ),
+		);
+
+		$this->assertSame( str_repeat( 'é', 60 ), MethodList::parse( MethodList::from_post( $posted ) )[0]->label );
 	}
 
 	/**
@@ -174,72 +403,6 @@ final class CheckoutMethodsTest extends TestCase {
 	#[DataProvider( 'gatewayIds' )]
 	public function testWhichGatewaysAreRoutables( string $id, bool $ours ): void {
 		$this->assertSame( $ours, Plugin::is_gateway( $id ) );
-	}
-
-	/**
-	 * A connected shop choosing every method.
-	 */
-	private static function every_method(): Options {
-		return self::options(
-			array(
-				Options::CHECKOUT_METHODS => 'choose',
-				Options::ENABLED          => 'yes',
-				Options::ENDPOINT         => 'https://api.example.com',
-				Options::SECRET_KEY       => 'sk_test_abc',
-				Options::ACCOUNT_ID       => 'acct_1',
-			) + array_fill_keys( array_map( array( CheckoutMethods::class, 'option' ), CheckoutMethods::ids() ), 'yes' )
-		);
-	}
-
-	/**
-	 * @return iterable<string, array{string, string, bool}>
-	 */
-	public static function byCurrency(): iterable {
-		yield 'Multibanco in EUR' => array( 'multibanco', 'EUR', true );
-		yield 'Multibanco in USD' => array( 'multibanco', 'USD', false );
-		yield 'Multibanco in GBP' => array( 'multibanco', 'GBP', false );
-		yield 'Multibanco in KRW' => array( 'multibanco', 'KRW', false );
-		yield 'Kakao Pay in KRW' => array( 'kakao_pay', 'KRW', true );
-		yield 'Kakao Pay in EUR' => array( 'kakao_pay', 'EUR', false );
-		yield 'Kakao Pay in USD' => array( 'kakao_pay', 'USD', false );
-		yield 'crypto in USD' => array( 'crypto', 'USD', true );
-		yield 'PayPal in USD' => array( 'paypal', 'USD', true );
-		yield 'PayPal in KRW' => array( 'paypal', 'KRW', true );
-		yield 'iDEAL in EUR' => array( 'ideal', 'EUR', true );
-		yield 'card is never a method gateway' => array( 'card', 'EUR', false );
-		yield 'an unknown method' => array( 'bitcoin', 'EUR', false );
-	}
-
-	#[DataProvider( 'byCurrency' )]
-	public function testAtCheckoutOnlyInACurrencyTheMethodIsPaidIn( string $id, string $currency, bool $want ): void {
-		$this->assertSame( $want, CheckoutMethods::at_checkout( self::every_method(), $id, $currency ) );
-	}
-
-	public function testEveryMethodBesidesCardIsAtCheckoutInACurrencyItTakes(): void {
-		foreach ( Method::all() as $id => $method ) {
-			$currency = $method->currencies[0] ?? 'EUR';
-			$this->assertSame( 'card' !== $id, CheckoutMethods::at_checkout( self::every_method(), $id, $currency ), $id );
-		}
-	}
-
-	/**
-	 * @return iterable<string, array{array<string, string>}>
-	 */
-	public static function notAtCheckout(): iterable {
-		yield 'one option' => array( array( Options::CHECKOUT_METHODS => 'one' ) );
-		yield 'not ticked' => array( array( 'method_multibanco' => 'no' ) );
-		yield 'Routable off' => array( array( Options::ENABLED => 'no' ) );
-		yield 'not connected' => array( array( Options::SECRET_KEY => '' ) );
-	}
-
-	/**
-	 * @param array<string, string> $change What differs from a shop choosing every method.
-	 */
-	#[DataProvider( 'notAtCheckout' )]
-	public function testTheRightCurrencyIsNotEnoughOnItsOwn( array $change ): void {
-		$options = self::options( $change + self::every_method()->all() );
-
-		$this->assertFalse( CheckoutMethods::at_checkout( $options, 'multibanco', 'EUR' ) );
 	}
 
 	public function testTheCurrencyIsTheShopsUpperCased(): void {
@@ -268,32 +431,5 @@ final class CheckoutMethodsTest extends TestCase {
 		Functions\when( 'get_woocommerce_currency' )->justReturn( 'USD' );
 
 		$this->assertSame( 'USD', CheckoutMethods::currency() );
-	}
-
-	public function testEachMethodBesidesCardHasItsLogo(): void {
-		foreach ( CheckoutMethods::ids() as $id ) {
-			$logo = CheckoutMethods::logo( $id );
-			if ( 'card' === $id ) {
-				$this->assertNull( $logo, 'card shows the logos the merchant picked' );
-				continue;
-			}
-			$this->assertFileExists( __DIR__ . '/../../../../assets/logos/' . $logo . '.svg', $id );
-		}
-	}
-
-	public function testTheSettingsHaveTheModeAndATickEach(): void {
-		$fields = FormFields::fields();
-
-		$this->assertSame( 'one', $fields[ Options::CHECKOUT_METHODS ]['default'] );
-		$this->assertSame( array( 'one', 'choose' ), array_keys( $fields[ Options::CHECKOUT_METHODS ]['options'] ) );
-		foreach ( CheckoutMethods::ids() as $id ) {
-			$field = $fields[ CheckoutMethods::option( $id ) ];
-			$this->assertSame( 'checkbox', $field['type'], $id );
-			$this->assertSame( 'no', $field['default'], $id );
-			$this->assertSame( FormFields::TAB_CHECKOUT, $field['tab'], $id );
-			$this->assertSame( CheckoutMethods::label( $id ), $field['label'], $id );
-			$this->assertArrayHasKey( CheckoutMethods::option( $id ), Options::DEFAULTS, $id );
-		}
-		$this->assertArrayHasKey( Options::CHECKOUT_METHODS, Options::DEFAULTS );
 	}
 }

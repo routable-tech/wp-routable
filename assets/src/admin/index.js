@@ -9,12 +9,14 @@
  *
  * - The payment logo picker (details[data-routable-logos]) shows the ticked logos while closed, and closes on a click
  *   elsewhere or Escape.
+ * - The payment methods picker (methods.js) shows while methods show at checkout.
  * - On the Plugins page, this plugin's Deactivate link opens dialog[data-routable-deactivate]. Without modal dialogs the
  *   link works as usual.
  *
  * The inline choice is disabled by the server unless the account is Pro and a public key is saved.
  */
 import './admin.scss';
+import { wireMethods } from './methods';
 
 /**
  * The table row of an input.
@@ -169,6 +171,8 @@ export function init( doc = document, data = window.routableAdmin || {}, $ = win
 	}
 
 	doc.querySelectorAll( 'details[data-routable-logos]' ).forEach( ( details ) => wireLogoPicker( doc, details ) );
+
+	wireMethods( doc, data, $ );
 
 	const deactivate = doc.querySelector( 'dialog[data-routable-deactivate]' );
 	if ( deactivate ) {

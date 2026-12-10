@@ -260,7 +260,9 @@ final class SettingsScreen implements Registrable {
 	 */
 	public function enqueue(): void {
 		if ( $this->is_screen() ) {
-			AdminAssets::enqueue( $this->services->options() );
+			// The payment methods picker: its icons, its list (SelectWoo comes with wc-enhanced-select) and its order.
+			wp_enqueue_media();
+			AdminAssets::enqueue( $this->services->options(), array( 'wc-enhanced-select', 'jquery-ui-sortable' ) );
 		}
 	}
 

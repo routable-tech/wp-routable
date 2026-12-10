@@ -382,113 +382,107 @@ describe( 'inline', () => {
 	} );
 } );
 
-describe( 'methods besides card', () => {
+describe( 'methods to pick from', () => {
 	const PAYPAL = {
-		title: 'PayPal',
-		description: 'You&#8217;ll be taken to PayPal to pay.',
-		logo: 'https://shop.example/wp-content/plugins/wp-routable/assets/logos/paypal.svg',
-		supports: [ 'products', 'refunds' ],
+		id: 'paypal',
+		label: 'PayPal & co',
+		icon: 'https://shop.example/paypal.svg',
+		description: 'You’ll be taken to PayPal to pay.',
 	};
-	const KLARNA = {
-		title: 'Klarna',
-		description: 'You’ll be taken to Klarna to pay.',
-		logo: 'https://shop.example/wp-content/plugins/wp-routable/assets/logos/klarna.svg',
-		supports: [ 'products', 'refunds' ],
+	const CARD = { id: 'card', label: 'Card', icon: 'https://shop.example/card.svg', description: 'Pay by card.' };
+	const PICK = { methods: [ PAYPAL, CARD ], methodField: 'routable_method', preselected: 'card' };
+
+	const show = ( data ) => {
+		const method = load( data );
+		const p = props();
+		return { p, ...render( createElement( method.content.type, p ) ) };
 	};
+	const radios = ( container ) => [ ...container.querySelectorAll( 'input[type="radio"]' ) ];
+	const pick = ( container, id ) => act( () => container.querySelector( `input[value="${ id }"]` ).click() );
+	const mounts = ( container ) => container.querySelectorAll( '[data-routable-card-fields]' ).length;
 
-	/**
-	 * Loads the bundle with these blocks' data and answers everything it registered.
-	 *
-	 * @param {Object} settings Each block's data by its setting name.
-	 * @return {Object[]} The registered payment methods.
-	 */
-	function loadAll( settings ) {
-		Object.assign( window.wc.wcSettings.allSettings, settings );
-		jest.isolateModules( () => {
-			// eslint-disable-next-line import/no-extraneous-dependencies -- React comes with @wordpress/element.
-			( { act } = require( 'react' ) );
-			( { createElement, createRoot } = require( '@wordpress/element' ) );
-			require( '../../../assets/src/blocks' );
-		} );
-		return window.wc.wcBlocksRegistry.registeredPaymentMethods();
-	}
+	it( 'lists them in order, with their icons, the preselected one picked', () => {
+		const { container } = show( { ...REDIRECT, ...PICK } );
 
-	it( 'registers each one whose data the server sent, after card, named as its gateway', () => {
-		const registered = loadAll( {
-			routable_data: REDIRECT,
-			routable_klarna_data: KLARNA,
-			routable_paypal_data: PAYPAL,
-		} );
-
-		expect( registered.map( ( m ) => m.name ) ).toEqual( [ 'routable', 'routable_paypal', 'routable_klarna' ] );
-		expect( registered.map( ( m ) => m.paymentMethodId ) ).toEqual( [
-			'routable',
-			'routable_paypal',
-			'routable_klarna',
+		expect( radios( container ).map( ( r ) => [ r.value, r.checked ] ) ).toEqual( [
+			[ 'paypal', false ],
+			[ 'card', true ],
 		] );
+		expect( [ ...container.querySelectorAll( 'label' ) ].map( ( l ) => l.textContent ) ).toEqual( [
+			'PayPal & co',
+			'Card',
+		] );
+		expect( container.querySelector( 'img' ).getAttribute( 'src' ) ).toBe( PAYPAL.icon );
+		expect( container.querySelector( 'img' ).getAttribute( 'alt' ) ).toBe( '' );
+		expect( mounts( container ) ).toBe( 0 );
 	} );
 
-	it( 'registers none without data: one option, or none chosen', () => {
-		expect( loadAll( { routable_data: REDIRECT } ).map( ( m ) => m.name ) ).toEqual( [ 'routable' ] );
+	it( 'picks the first without a preselected one', () => {
+		const { container } = show( { ...REDIRECT, ...PICK, preselected: '' } );
+
+		expect( radios( container )[ 0 ].checked ).toBe( true );
 	} );
 
-	it( 'registers a method even when card is not chosen (no card data)', () => {
-		const registered = loadAll( { routable_paypal_data: PAYPAL } );
+	it( 'posts the one picked', async () => {
+		const { container, p } = show( { ...REDIRECT, ...PICK } );
 
-		expect( registered.map( ( m ) => m.name ) ).toContain( 'routable_paypal' );
+		expect( await p.setup() ).toEqual( {
+			type: 'success',
+			meta: { paymentMethodData: { routable_method: 'card' } },
+		} );
+		pick( container, 'paypal' );
+		expect( await p.setup() ).toEqual( {
+			type: 'success',
+			meta: { paymentMethodData: { routable_method: 'paypal' } },
+		} );
 	} );
 
-	it( 'ignores data for a name it does not know', () => {
-		const registered = loadAll( { routable_data: REDIRECT, routable_bitcoin_data: PAYPAL } );
+	it( 'inline: card’s form is open, and its token is posted with the pick', async () => {
+		const elements = fakeElements( { createToken: async () => ( { token: TOKEN } ) } );
+		const { container, p } = show( { ...INLINE, ...PICK } );
 
-		expect( registered.map( ( m ) => m.name ) ).toEqual( [ 'routable' ] );
+		expect( elements.mount ).toHaveBeenCalledTimes( 1 );
+		expect( await p.setup() ).toEqual( {
+			type: 'success',
+			meta: { paymentMethodData: { routable_method: 'card', routable_card_token: TOKEN } },
+		} );
+		expect( mounts( container ) ).toBe( 1 );
 	} );
 
-	it( 'labels it with its logo and its name, and an aria label', () => {
-		const paypal = loadAll( { routable_data: REDIRECT, routable_paypal_data: PAYPAL } ).find(
-			( m ) => m.name === 'routable_paypal'
-		);
+	it( 'inline: another method is paid with no token, and card’s form is kept meanwhile', async () => {
+		const elements = fakeElements( { createToken: async () => ( { token: TOKEN } ) } );
+		const { container, p } = show( { ...INLINE, ...PICK } );
 
-		expect( paypal.ariaLabel ).toBe( 'PayPal' );
-		const { container } = render( createElement( paypal.label.type, paypal.label.props ) );
-		const img = container.querySelector( 'img' );
-		expect( img.getAttribute( 'src' ) ).toBe( PAYPAL.logo );
-		expect( img.getAttribute( 'alt' ) ).toBe( '' );
-		expect( container.textContent ).toBe( 'PayPal' );
+		pick( container, 'paypal' );
+		expect( await p.setup() ).toEqual( {
+			type: 'success',
+			meta: { paymentMethodData: { routable_method: 'paypal' } },
+		} );
+		pick( container, 'card' );
+		expect( elements.mount ).toHaveBeenCalledTimes( 1 );
+		expect( mounts( container ) ).toBe( 1 );
 	} );
 
-	it( 'uses WooCommerce’s label component when there is one', () => {
-		const paypal = loadAll( { routable_paypal_data: PAYPAL } ).find( ( m ) => m.name === 'routable_paypal' );
-		const PaymentMethodLabel = ( { text } ) => createElement( 'b', null, text );
+	it( 'inline: card’s form isn’t loaded until card is picked', () => {
+		const elements = fakeElements( { createToken: async () => ( { token: TOKEN } ) } );
+		const { container } = show( { ...INLINE, ...PICK, preselected: 'paypal' } );
 
-		const { container } = render(
-			createElement( paypal.label.type, { ...paypal.label.props, components: { PaymentMethodLabel } } )
-		);
-
-		expect( container.querySelector( 'b' ).textContent ).toBe( 'PayPal' );
+		expect( elements.mount ).not.toHaveBeenCalled();
+		pick( container, 'card' );
+		expect( elements.mount ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'shows what happens next, decoded, and mounts no fields', () => {
-		const paypal = loadAll( { routable_paypal_data: PAYPAL } ).find( ( m ) => m.name === 'routable_paypal' );
+	it( 'shows what happens next for the only method, with nothing to pick', () => {
+		const { container } = show( { ...REDIRECT, ...PICK, methods: [ PAYPAL ] } );
 
-		const { container } = render( paypal.content );
-
-		expect( container.textContent ).toBe( 'You’ll be taken to PayPal to pay.' );
-		expect( container.querySelector( '[data-routable-card-fields]' ) ).toBeNull();
+		expect( radios( container ) ).toHaveLength( 0 );
+		expect( container.textContent ).toContain( PAYPAL.description );
 	} );
 
-	it( 'can always pay, and has its features', () => {
-		const paypal = loadAll( { routable_paypal_data: PAYPAL } ).find( ( m ) => m.name === 'routable_paypal' );
-
-		expect( paypal.canMakePayment() ).toBe( true );
-		expect( paypal.supports ).toEqual( { features: [ 'products', 'refunds' ] } );
-	} );
-
-	it( 'falls back to products without features', () => {
-		const paypal = loadAll( { routable_paypal_data: { title: 'PayPal' } } ).find(
-			( m ) => m.name === 'routable_paypal'
-		);
-
-		expect( paypal.supports ).toEqual( { features: [ 'products' ] } );
+	it.each( [
+		[ 'none', [] ],
+		[ 'not a list', 'paypal' ],
+	] )( 'shows none when they are %s', ( _name, methods ) => {
+		expect( radios( show( { ...REDIRECT, methods } ).container ) ).toHaveLength( 0 );
 	} );
 } );

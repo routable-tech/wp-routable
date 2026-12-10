@@ -390,4 +390,52 @@ describe( 'classic checkout', () => {
 
 		expect( elements.card.createToken ).not.toHaveBeenCalled();
 	} );
+
+	describe( 'with methods to pick from', () => {
+		const pickable = ( picked ) => {
+			const form = checkoutPage();
+			const fields = document.querySelector( '[data-routable-card-fields]' );
+			[ 'paypal', 'card' ].forEach( ( id ) => {
+				const radio = document.createElement( 'input' );
+				radio.type = 'radio';
+				radio.name = 'routable_method';
+				radio.value = id;
+				radio.checked = id === picked;
+				radio.setAttribute( 'data-routable-method', '' );
+				fields.before( radio );
+			} );
+			return form;
+		};
+		const pick = ( id ) => document.querySelector( `[value="${ id }"]` ).click();
+
+		it( 'lets the order go to another method with no card', () => {
+			const elements = fakeElements();
+			const form = pickable( 'paypal' );
+			init( $, DATA );
+
+			expect( $( form ).triggerHandler( 'checkout_place_order_routable' ) ).toBe( true );
+			expect( elements.mount ).not.toHaveBeenCalled();
+		} );
+
+		it( 'mounts the card fields when card is picked, and takes the card', () => {
+			const elements = fakeElements();
+			const form = pickable( 'paypal' );
+			init( $, DATA );
+
+			pick( 'card' );
+
+			expect( elements.mount ).toHaveBeenCalled();
+			expect( $( form ).triggerHandler( 'checkout_place_order_routable' ) ).toBe( false );
+		} );
+
+		it( 'no longer asks for the card once another is picked', () => {
+			fakeElements();
+			const form = pickable( 'card' );
+			init( $, DATA );
+
+			pick( 'paypal' );
+
+			expect( $( form ).triggerHandler( 'checkout_place_order_routable' ) ).toBe( true );
+		} );
+	} );
 } );

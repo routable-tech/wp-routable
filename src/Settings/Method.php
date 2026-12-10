@@ -11,10 +11,9 @@ namespace Routable\Woo\Settings;
 
 /**
  * A payment method the shop can show at checkout ({@see CheckoutMethods}). Adding a method is one entry in
- * {@see self::all()}, its logo file (`assets/logos/{id}.svg`, the payment page's own) and its entry in the Checkout
- * block's list (`assets/src/blocks/index.js`); the tests check all three agree.
+ * {@see self::all()} and its logo file (`assets/logos/{id}.svg`, the payment page's own).
  *
- * - `id`: the API's `payment_method`, the method's gateway (`routable_{id}`), its tick (`method_{id}`) and its logo.
+ * - `id`: the API's `payment_method` and the logo's file name.
  * - `name`: the brand's name at checkout, never translated.
  * - `currencies`: the only currencies it can be paid in (ISO 4217, upper case), when it has such a limit; empty for a
  *   method the gateways take in many currencies, where the API's answer decides. A method isn't offered at a checkout

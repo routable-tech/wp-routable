@@ -2,7 +2,7 @@
  * The [woocommerce_checkout] shortcode checkout and the order-pay page, data from window.routableCheckout.
  *
  * Inline only: mounts the card fields into [data-routable-card-fields] when Routable is the chosen method (at once,
- * on updated_checkout and on payment_method_selected, which WooCommerce triggers on both pages). When updated_checkout
+ * when card is picked among its methods, on updated_checkout and on payment_method_selected, which WooCommerce triggers on both pages). When updated_checkout
  * replaced the payment section, the mounted fields are put back in place of the new empty container, as the Checkout
  * block keeps its own. Place order (checkout_place_order_routable,
  * or the order-pay form's submit) stops the submit, calls createToken(), fills [data-routable-card-token] and submits
@@ -14,14 +14,19 @@ import { isCardToken, mountCardFields } from '../shared/card-fields';
 const GATEWAY = 'routable';
 const FIELDS = '[data-routable-card-fields]';
 const TOKEN = '[data-routable-card-token]';
+const METHOD = 'input[data-routable-method]';
 const NOTICE = 'routable-notice';
 
 /**
- * Whether Routable is the chosen payment method.
+ * Whether Routable is the chosen payment method, paid by card where there are methods to pick from.
  *
  * @return {boolean} True when its radio is checked, or there are no radios at all.
  */
 function isChosen() {
+	const method = document.querySelector( METHOD + ':checked' );
+	if ( method && method.value !== 'card' ) {
+		return false;
+	}
 	const radio = document.querySelector( 'input[name="payment_method"]:checked' );
 	if ( radio ) {
 		return radio.value === GATEWAY;
@@ -175,6 +180,11 @@ export function init( $, data ) {
 
 	$( document.body ).on( 'updated_checkout payment_method_selected', () => {
 		mount();
+	} );
+	document.addEventListener( 'change', ( event ) => {
+		if ( event.target instanceof window.Element && event.target.matches( METHOD ) ) {
+			mount();
+		}
 	} );
 	$( document.body ).on( 'checkout_error', clearToken );
 

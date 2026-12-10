@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Routable\Woo\Admin;
 
 use Routable\Woo\Settings\Appearance;
+use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\FormFields;
+use Routable\Woo\Settings\MethodList;
 use Routable\Woo\Settings\Options;
 use Routable\Woo\Settings\PaymentLogos;
 
@@ -70,6 +72,11 @@ final class CheckoutSettings {
 				continue;
 			}
 
+			if ( Options::METHOD_LIST === $key ) {
+				$changes[ $key ] = MethodList::from_post( $raw );
+				continue;
+			}
+
 			switch ( $key ) {
 				case Options::TITLE:
 					$title           = sanitize_text_field( $value );
@@ -96,6 +103,12 @@ final class CheckoutSettings {
 					$changes[ $key ] = self::id( sanitize_text_field( $value ), self::CHECKOUT_BRAND_PATTERN );
 					break;
 
+				case Options::CHECKOUT_METHODS:
+				case Options::CHECKOUT_LANGUAGE:
+					$choices         = is_array( $field['options'] ?? null ) ? $field['options'] : array();
+					$changes[ $key ] = array_key_exists( $value, $choices ) ? $value : (string) $field['default'];
+					break;
+
 				case Options::APPEARANCE_THEME:
 					$changes[ $key ] = Appearance::sanitize_theme( sanitize_key( $value ) );
 					break;
@@ -105,6 +118,10 @@ final class CheckoutSettings {
 						$changes[ $key ] = self::color( $options, $key, sanitize_text_field( $value ), (string) $field['title'], $errors );
 					}
 			}
+		}
+
+		if ( CheckoutMethods::CHOOSE === ( $changes[ Options::CHECKOUT_METHODS ] ?? '' ) && '[]' === ( $changes[ Options::METHOD_LIST ] ?? '' ) ) {
+			$errors[] = __( 'Pick at least one payment method to show. Until then, shoppers choose on the payment page.', 'wp-routable' );
 		}
 
 		return array(

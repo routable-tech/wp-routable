@@ -12,10 +12,8 @@ namespace Routable\Woo;
 use Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry;
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use Routable\Woo\Api\AccountCheck;
-use Routable\Woo\Blocks\MethodBlock;
 use Routable\Woo\Blocks\PaymentMethod;
 use Routable\Woo\Gateway\Gateway;
-use Routable\Woo\Gateway\MethodGateway;
 use Routable\Woo\Settings\CheckoutMethods;
 use Routable\Woo\Settings\Options;
 
@@ -24,7 +22,7 @@ use Routable\Woo\Settings\Options;
  */
 final class Plugin {
 
-	public const VERSION = '0.1.4';
+	public const VERSION = '0.1.5';
 
 	/** The plugin's slug and text domain. */
 	public const SLUG = 'wp-routable';
@@ -33,7 +31,7 @@ final class Plugin {
 	public const GATEWAY_ID = 'routable';
 
 	/**
-	 * Whether a gateway ID is one of this plugin's: the Routable gateway, or a method's
+	 * Whether a gateway ID is one of this plugin's: the Routable gateway, or one a method had before 0.1.5
 	 * ({@see \Routable\Woo\Settings\CheckoutMethods::of_gateway()}). An order paid with any of them is a Routable order.
 	 *
 	 * @param string $id A gateway ID, as an order's payment method.
@@ -177,6 +175,7 @@ final class Plugin {
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_filter( 'woocommerce_payment_gateways', array( $this, 'add_gateway' ) );
+		add_filter( 'woocommerce_order_get_payment_method', array( $this, 'order_gateway' ) );
 		add_action( 'woocommerce_blocks_payment_method_type_registration', array( $this, 'register_blocks' ) );
 		add_filter( 'plugin_action_links_' . $this->basename(), array( $this, 'action_links' ) );
 
@@ -200,14 +199,18 @@ final class Plugin {
 	 */
 	public function add_gateway( array $gateways ): array {
 		$gateways[] = Gateway::class;
-		// Every method's, always: an order paid with one is refunded and followed through it, whatever is shown now.
-		foreach ( CheckoutMethods::ids() as $method ) {
-			if ( CheckoutMethods::CARD !== $method ) {
-				$gateways[] = new MethodGateway( $method );
-			}
-		}
 
 		return $gateways;
+	}
+
+	/**
+	 * On `woocommerce_order_get_payment_method`: an order paid through a method's own gateway, before 0.1.5, is
+	 * refunded and followed through Routable's.
+	 *
+	 * @param mixed $gateway_id The order's gateway.
+	 */
+	public function order_gateway( mixed $gateway_id ): mixed {
+		return is_string( $gateway_id ) && null !== CheckoutMethods::of_gateway( $gateway_id ) ? self::GATEWAY_ID : $gateway_id;
 	}
 
 	/**
@@ -218,12 +221,6 @@ final class Plugin {
 	public function register_blocks( PaymentMethodRegistry $registry ): void {
 		$services = $this->services();
 		$registry->register( new PaymentMethod( $services->options(), $services->assets() ) );
-		// Every method's, active only while it's at checkout (CheckoutMethods::at_checkout()).
-		foreach ( CheckoutMethods::ids() as $method ) {
-			if ( CheckoutMethods::CARD !== $method ) {
-				$registry->register( new MethodBlock( $method, $services->options(), $services->assets() ) );
-			}
-		}
 	}
 
 	/**

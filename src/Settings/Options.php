@@ -62,20 +62,7 @@ final class Options {
 	public const COLOR_DANGER_DARK         = 'color_danger_dark';
 	public const SEND_ITEMS                = 'send_items';
 	public const CHECKOUT_METHODS          = 'checkout_methods';
-	public const METHOD_CARD               = 'method_card';
-	public const METHOD_PAYPAL             = 'method_paypal';
-	public const METHOD_KLARNA             = 'method_klarna';
-	public const METHOD_AFTERPAY           = 'method_afterpay';
-	public const METHOD_AFFIRM             = 'method_affirm';
-	public const METHOD_AMAZON_PAY         = 'method_amazon_pay';
-	public const METHOD_CASHAPP            = 'method_cashapp';
-	public const METHOD_KAKAO_PAY          = 'method_kakao_pay';
-	public const METHOD_IDEAL              = 'method_ideal';
-	public const METHOD_BANCONTACT         = 'method_bancontact';
-	public const METHOD_P24                = 'method_p24';
-	public const METHOD_TRUSTLY            = 'method_trustly';
-	public const METHOD_MULTIBANCO         = 'method_multibanco';
-	public const METHOD_CRYPTO             = 'method_crypto';
+	public const METHOD_LIST               = 'method_list';
 
 	// Webhooks tab.
 	public const WEBHOOK_ENDPOINT_ID = 'webhook_endpoint_id';
@@ -127,20 +114,7 @@ final class Options {
 		self::COLOR_DANGER_DARK         => '',
 		self::SEND_ITEMS                => 'yes',
 		self::CHECKOUT_METHODS          => 'one',
-		self::METHOD_CARD               => 'no',
-		self::METHOD_PAYPAL             => 'no',
-		self::METHOD_KLARNA             => 'no',
-		self::METHOD_AFTERPAY           => 'no',
-		self::METHOD_AFFIRM             => 'no',
-		self::METHOD_AMAZON_PAY         => 'no',
-		self::METHOD_CASHAPP            => 'no',
-		self::METHOD_KAKAO_PAY          => 'no',
-		self::METHOD_IDEAL              => 'no',
-		self::METHOD_BANCONTACT         => 'no',
-		self::METHOD_P24                => 'no',
-		self::METHOD_TRUSTLY            => 'no',
-		self::METHOD_MULTIBANCO         => 'no',
-		self::METHOD_CRYPTO             => 'no',
+		self::METHOD_LIST               => '',
 		self::WEBHOOK_ENDPOINT_ID       => '',
 		self::WEBHOOK_SECRET            => '',
 		self::DEBUG_LOG                 => 'no',
@@ -201,6 +175,15 @@ final class Options {
 	 */
 	public function yes( string $key ): bool {
 		return 'yes' === $this->get( $key );
+	}
+
+	/**
+	 * Whether a method was ticked in a version before 0.1.5 (`method_{id}`), which {@see self::METHOD_LIST} replaced.
+	 *
+	 * @param string $method The method.
+	 */
+	public function ticked( string $method ): bool {
+		return 'yes' === ( $this->values[ 'method_' . $method ] ?? '' );
 	}
 
 	/**

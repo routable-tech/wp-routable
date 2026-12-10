@@ -153,6 +153,10 @@ final class PaymentProcessor {
 					$this->guard( $order );
 					$client = $this->client( $order );
 
+					if ( $inline ) {
+						$order->update_meta_data( OrderMeta::METHOD, $method ); // Not a method picked before.
+					}
+
 					return $inline ? $this->inline( $client, $order, $card_token ) : $this->redirect( $client, $order, $method );
 				}
 			);

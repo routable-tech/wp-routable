@@ -170,7 +170,7 @@ final class AssetsTest extends TestCase {
 	public function testRegisterHooksTheScriptsBeforeTheClassicEnqueue(): void {
 		$assets = $this->assets( array() );
 		Actions\expectAdded( 'wp_enqueue_scripts' )->once()->with( array( $assets, 'register_scripts' ), 5 );
-		Actions\expectAdded( 'wp_enqueue_scripts' )->once()->with( array( $assets, 'enqueue_classic' ) );
+		Actions\expectAdded( 'wp_enqueue_scripts' )->once()->with( array( $assets, 'enqueue_checkout' ) );
 
 		$assets->register();
 	}
@@ -354,7 +354,7 @@ final class AssetsTest extends TestCase {
 	public function testTheMessagesAreShortStrings(): void {
 		$i18n = $this->assets( self::INLINE )->checkout_data()['i18n'];
 
-		$this->assertSame( array( 'unavailable', 'failed', 'invalid' ), array_keys( $i18n ) );
+		$this->assertSame( array( 'unavailable', 'failed', 'howToPay', 'invalid' ), array_keys( $i18n ) );
 		foreach ( $i18n as $message ) {
 			$this->assertIsString( $message );
 			$this->assertNotSame( '', $message );
@@ -365,7 +365,7 @@ final class AssetsTest extends TestCase {
 		$this->page( true );
 		$assets = $this->assets( self::INLINE );
 
-		$assets->enqueue_classic();
+		$assets->enqueue_checkout();
 
 		$this->assertArrayHasKey( Assets::CLASSIC, $this->scripts );
 		$this->assertSame( array( array( Assets::CLASSIC ) ), $this->calls_of( 'wp_enqueue_script' ) );
@@ -385,7 +385,7 @@ final class AssetsTest extends TestCase {
 			)
 		);
 
-		$this->assets( $settings )->enqueue_classic();
+		$this->assets( $settings )->enqueue_checkout();
 
 		$this->assertSame( array(), $this->calls_of( 'wp_enqueue_script' ) );
 		$this->assertSame( array( array( Assets::LOGOS ) ), $this->calls_of( 'wp_enqueue_style' ) );
@@ -399,7 +399,7 @@ final class AssetsTest extends TestCase {
 	public function testNoLogosNoStyles(): void {
 		$this->page( true );
 
-		$this->assets( self::INLINE )->enqueue_classic();
+		$this->assets( self::INLINE )->enqueue_checkout();
 
 		$this->assertSame( array(), $this->calls_of( 'wp_enqueue_style' ) );
 	}
@@ -407,7 +407,7 @@ final class AssetsTest extends TestCase {
 	public function testTheOrderPayPageGetsTheClassicBundleEvenWhenCheckoutIsABlock(): void {
 		$this->page( true, true, false, true );
 
-		$this->assets( self::INLINE )->enqueue_classic();
+		$this->assets( self::INLINE )->enqueue_checkout();
 
 		$this->assertSame( array( array( Assets::CLASSIC ) ), $this->calls_of( 'wp_enqueue_script' ) );
 	}
@@ -444,7 +444,7 @@ final class AssetsTest extends TestCase {
 	public function testTheClassicBundleStaysOut( array $settings, bool $checkout, bool $pay_page, bool $order_received, bool $block ): void {
 		$this->page( $checkout, $pay_page, $order_received, $block );
 
-		$this->assets( $settings )->enqueue_classic();
+		$this->assets( $settings )->enqueue_checkout();
 
 		$this->assertSame( array(), $this->calls_of( 'wp_enqueue_script' ) );
 		$this->assertSame( array(), $this->calls_of( 'wp_add_inline_script' ) );

@@ -14,7 +14,6 @@ use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Routable\Woo\Contracts\Registrable;
 use Routable\Woo\Gateway\Gateway;
-use Routable\Woo\Gateway\MethodGateway;
 use Routable\Woo\Plugin;
 use Routable\Woo\Tests\TestCase;
 
@@ -119,23 +118,18 @@ final class PluginTest extends TestCase {
 		$this->assertContains( \Routable\Woo\Payments\PayLaterOrders::class, $classes );
 	}
 
-	public function testAddGatewayAppendsTheGatewayClassAndEveryMethodsGateway(): void {
-		Functions\stubTranslationFunctions();
-		Functions\when( 'get_option' )->justReturn( false );
+	public function testOneGatewayIsAdded(): void {
+		$this->assertSame( array( 'WC_Gateway_BACS', Gateway::class ), $this->boot()->add_gateway( array( 'WC_Gateway_BACS' ) ) );
+	}
 
-		$gateways = $this->boot()->add_gateway( array( 'WC_Gateway_BACS' ) );
+	public function testAnOrderPaidThroughAMethodsOldGatewayIsRoutables(): void {
+		$plugin = $this->boot();
 
-		$this->assertSame( array( 'WC_Gateway_BACS', Gateway::class ), array_slice( $gateways, 0, 2 ) );
-		$methods = array_slice( $gateways, 2 );
-		$this->assertContainsOnlyInstancesOf( MethodGateway::class, $methods );
-		$this->assertSame(
-			array( 'routable_paypal', 'routable_klarna', 'routable_afterpay', 'routable_affirm', 'routable_amazon_pay', 'routable_cashapp', 'routable_kakao_pay', 'routable_ideal', 'routable_bancontact', 'routable_p24', 'routable_trustly', 'routable_multibanco', 'routable_crypto' ),
-			array_map( static fn ( MethodGateway $g ): string => $g->id, $methods ),
-			'always, so their orders can be refunded whatever is shown at checkout now'
-		);
-		foreach ( $methods as $gateway ) {
-			$this->assertFalse( $gateway->is_available(), $gateway->id . ' not at checkout with nothing set up' );
-		}
+		$this->assertSame( 'routable', $plugin->order_gateway( 'routable_paypal' ) );
+		$this->assertSame( 'routable', $plugin->order_gateway( 'routable' ) );
+		$this->assertSame( 'stripe', $plugin->order_gateway( 'stripe' ) );
+		$this->assertSame( '', $plugin->order_gateway( '' ) );
+		$this->assertNull( $plugin->order_gateway( null ) );
 	}
 
 	public function testActionLinksPutSettingsFirst(): void {
