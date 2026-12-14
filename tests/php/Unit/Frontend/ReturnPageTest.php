@@ -462,6 +462,30 @@ final class ReturnPageTest extends PaymentsTestCase {
 		$this->assertStringContainsString( 'email', $data['i18n']['stillConfirming'] );
 	}
 
+	public function testTheTemplateHasAHeadingASpinnerAndTheMessageTheChecksRepeat(): void {
+		Functions\stubEscapeFunctions();
+		Functions\stubTranslationFunctions();
+		$order_url = 'https://shop.example/my-account/view-order/42/';
+
+		ob_start();
+		include dirname( __DIR__, 4 ) . '/templates/confirm.php';
+		$html = (string) ob_get_clean();
+
+		$heading = strpos( $html, '<h1 class="routable-confirm__heading">Confirming your order</h1>' );
+		$spinner = strpos( $html, '<span class="routable-confirm__spinner" aria-hidden="true"></span>' );
+		$message = strpos( $html, 'data-routable-confirm-message>' );
+		$this->assertNotFalse( $heading );
+		$this->assertNotFalse( $spinner );
+		$this->assertNotFalse( $message );
+		$this->assertLessThan( $spinner, $heading, 'the heading first' );
+		$this->assertLessThan( $message, $spinner, 'then the spinner' );
+		$this->assertGreaterThan( strpos( $html, 'data-routable-confirm>' ), $heading, 'inside the confirming block' );
+		$shown = trim( strip_tags( (string) strstr( substr( $html, $message + strlen( 'data-routable-confirm-message>' ) ), '</p>', true ) ) );
+		$this->assertSame( 'This takes a few seconds. Please keep this page open.', $shown );
+		$this->assertSame( $shown, $this->page()->script_data( $this->order )['i18n']['confirming'], 'the checks say the same' );
+		$this->assertMatchesRegularExpression( '#data-routable-confirm-link hidden>\s*<a href="' . preg_quote( $order_url, '#' ) . '">View your order</a>#', $html );
+	}
+
 	public function testScriptDataForACustomerLinksTheirAccountsOrder(): void {
 		$this->order->set_customer_id( 7 );
 

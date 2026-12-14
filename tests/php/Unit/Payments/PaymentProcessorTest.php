@@ -631,15 +631,219 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 		$this->assertCount( 1, $this->creates() );
 	}
 
-	public function testPickingAnotherMethodGoesToTheOpenPaymentsPageToChangeThere(): void {
+	// Another way to pay picked at the shop while a method's page is left open (requires_action): a new payment, the
+	// old one cancelled where the API still lets it, else left listed as earlier, so if it's paid too it's noted.
+
+	/**
+	 * @return iterable<string, array{string, string}>
+	 */
+	public static function switches(): iterable {
+		yield 'PayPal, then Klarna' => array( 'paypal', 'klarna' );
+		yield 'PayPal, then card on the page' => array( 'paypal', 'card' );
+		yield 'PayPal, then the page\'s choice' => array( 'paypal', '' );
+		yield 'the page\'s choice, then PayPal' => array( '', 'paypal' );
+		yield 'card on the page, then iDEAL' => array( 'card', 'ideal' );
+		yield 'Klarna, then crypto' => array( 'klarna', 'crypto' );
+		yield 'Multibanco voucher, then card' => array( 'multibanco', 'card' );
+	}
+
+	#[DataProvider( 'switches' )]
+	public function testAnotherMethodPickedWhileOneIsOnItsPageStartsANewPayment( string $first, string $next ): void {
+		$order = $this->started( $first );
+		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+		$this->api->json( 'POST /payments/pay_1/cancel', self::payment_json( array( 'status' => 'canceled' ) ), 202 );
+		$this->api->now( 'POST /payments', self::hosted_second(), 201 );
+
+		$this->assertSame( self::SECOND_URL, $this->processor()->process( $order, '', $next )['redirect'] );
+
+		$this->assertCount( 2, $this->creates() );
+		$this->assertCount( 1, $this->cancels(), 'the old one is cancelled first' );
+		$this->assertLessThan( $this->request_index( 'POST', '/v1/payments' ), $this->request_index( 'POST', '/v1/payments/pay_1/cancel' ) );
+		$this->assertSame( 'woo-a1b2c3d4e5f6-42-r2', $this->last_header( 'idempotency-key' ), 'a new key' );
+		$sent = $this->last_body();
+		if ( '' === $next ) {
+			$this->assertArrayNotHasKey( 'payment_method', $sent );
+		} else {
+			$this->assertSame( $next, $sent['payment_method'] );
+		}
+		$this->assertSame( 'pay_2', $order->get_meta( OrderMeta::PAYMENT_ID ) );
+		$this->assertSame( $next, $order->get_meta( OrderMeta::METHOD ) );
+		$this->assertSame( '2', $order->get_meta( OrderMeta::ATTEMPT ) );
+		$this->assertContains( 'pay_1', StatusSync::canceled( $order ), 'the old one is listed as earlier' );
+		$this->assertStringContainsString( 'The customer chose another way to pay: Routable payment pay_1 was cancelled.', self::notes( $order ) );
+		$this->assertFalse( $order->is_paid() );
+		$calls = $this->lock_calls();
+		$this->assertSame( array( 'release', 42 ), end( $calls ) );
+	}
+
+	/**
+	 * @return iterable<string, array{int, string, string}>
+	 */
+	public static function cancel_refusals(): iterable {
+		yield 'already at its gateway' => array( 409, 'invalid_request_error', 'payment_not_cancelable' );
+		yield 'gone' => array( 404, 'invalid_request_error', 'resource_missing' );
+		yield 'API down' => array( 500, 'api_error', 'internal_error' );
+	}
+
+	#[DataProvider( 'cancel_refusals' )]
+	public function testAnotherMethodStartsANewPaymentEvenWhenTheOldOneCantBeCancelled( int $status, string $type, string $code ): void {
 		$order = $this->started( 'paypal' );
-		foreach ( array( 'klarna', 'card', '' ) as $method ) {
-			$this->api->now( 'GET /payments/pay_1', self::waiting() );
-			$this->assertSame( self::CHECKOUT_URL, $this->processor()->process( $order, '', $method )['redirect'], $method );
+		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+		$this->api->error( 'POST /payments/pay_1/cancel', $status, $type, $code );
+		$this->api->now( 'POST /payments', self::hosted_second(), 201 );
+
+		$this->assertSame( self::SECOND_URL, $this->processor()->process( $order, '', 'klarna' )['redirect'] );
+
+		$this->assertCount( 2, $this->creates() );
+		$this->assertSame( 'pay_2', $order->get_meta( OrderMeta::PAYMENT_ID ) );
+		$this->assertContains( 'pay_1', StatusSync::canceled( $order ) );
+		$this->assertStringContainsString(
+			'The customer chose another way to pay: Routable payment pay_1 could not be cancelled. If it is paid too, it will be noted on this order.',
+			self::notes( $order )
+		);
+	}
+
+	public function testTheSameMethodPickedAgainGoesBackToItsPage(): void {
+		$order = $this->started( 'paypal' );
+		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+
+		$this->assertSame( self::CHECKOUT_URL, $this->processor()->process( $order, '', 'paypal' )['redirect'] );
+		$this->assertCount( 1, $this->creates() );
+		$this->assertCount( 0, $this->cancels() );
+	}
+
+	/**
+	 * @return iterable<string, array{string, array<string, mixed>}>
+	 */
+	public static function money_moving(): iterable {
+		yield 'being decided' => array( 'processing', array() );
+		yield 'approved, not captured yet' => array( 'requires_capture', array() );
+		yield 'part paid in crypto' => array( 'partially_paid', array() );
+	}
+
+	/**
+	 * @param string               $status  The payment's status now.
+	 * @param array<string, mixed> $payment The rest of it.
+	 */
+	#[DataProvider( 'money_moving' )]
+	public function testAnotherMethodNeverPaysNextToMoneyAlreadyMoving( string $status, array $payment ): void {
+		$order = $this->started( 'crypto' );
+		foreach ( array( 'paypal', 'card', '' ) as $next ) {
+			$this->api->now( 'GET /payments/pay_1', self::payment_json( array( 'status' => $status ) + $payment ) );
+			$this->assertSame( self::CHECKOUT_URL, $this->processor()->process( $order, '', $next )['redirect'], $next );
 		}
 
 		$this->assertCount( 1, $this->creates() );
-		$this->assertSame( 'paypal', $order->get_meta( OrderMeta::METHOD ), 'what the payment was made for stays' );
+		$this->assertCount( 0, $this->cancels() );
+		$this->assertSame( 'crypto', $order->get_meta( OrderMeta::METHOD ) );
+	}
+
+	public function testAnotherMethodWithAChangedTotalIsANewPaymentForTheNewTotal(): void {
+		$order = $this->started( 'paypal' );
+		$order->set_total( '59.99' );
+		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+		$this->api->json( 'POST /payments/pay_1/cancel', self::payment_json( array( 'status' => 'canceled' ) ), 202 );
+		$this->api->now( 'POST /payments', self::hosted_second(), 201 );
+
+		$this->assertSame( self::SECOND_URL, $this->processor()->process( $order, '', 'klarna' )['redirect'] );
+		$this->assertSame( 5999, $this->last_body()['amount'] );
+	}
+
+	public function testBackFromTheSecondMethodGoesToTheSecondsPage(): void {
+		$order = $this->started( 'paypal' );
+		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+		$this->api->json( 'POST /payments/pay_1/cancel', self::payment_json( array( 'status' => 'canceled' ) ), 202 );
+		$this->api->now( 'POST /payments', self::hosted_second(), 201 );
+		$this->processor()->process( $order, '', 'klarna' );
+
+		$this->api->now( 'GET /payments/pay_2', array( 'id' => 'pay_2' ) + self::waiting() );
+		$this->assertSame( self::SECOND_URL, $this->processor()->process( $order, '', 'klarna' )['redirect'] );
+		$this->assertCount( 2, $this->creates() );
+	}
+
+	/**
+	 * An order whose PayPal payment was left on its page for Klarna, both still open.
+	 */
+	private function switched(): \WC_Order {
+		$order = $this->started( 'paypal' );
+		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+		$this->api->error( 'POST /payments/pay_1/cancel', 409, 'invalid_request_error', 'payment_not_cancelable' );
+		$this->api->now( 'POST /payments', self::hosted_second(), 201 );
+		$this->processor()->process( $order, '', 'klarna' );
+
+		return $order;
+	}
+
+	/**
+	 * The status sync over the fake API.
+	 */
+	private function status_sync(): StatusSync {
+		$options = $this->options();
+
+		return new StatusSync( $this->clients( $options ), new OrderLock(), $this->logger( $options ) );
+	}
+
+	public function testTheOldMethodPaidFirstPaysTheOrderAndTheNewOneIsClosed(): void {
+		$order = $this->switched();
+		$this->api->now( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
+		$this->api->now( 'POST /payments/pay_2/cancel', array( 'id' => 'pay_2' ) + self::payment_json( array( 'status' => 'canceled' ) ), 202 );
+
+		$this->status_sync()->sync( $order, 'pay_1' );
+
+		$this->assertTrue( $order->is_paid() );
+		$this->assertSame( 'pay_1', $order->get_meta( OrderMeta::PAYMENT_ID ) );
+		$this->assertCount( 1, array_filter( $this->cancels(), static fn ( $r ): bool => str_contains( $r->url, 'pay_2' ) ) );
+		$this->assertCount( 0, $this->refunds_sent(), 'no refund' );
+	}
+
+	public function testBothMethodsPaidNotesTheSecondAndRefundsNothing(): void {
+		$order = $this->switched();
+		$this->api->now( 'GET /payments/pay_2', array( 'id' => 'pay_2' ) + self::payment_json( array( 'status' => 'succeeded' ) ) );
+		$this->status_sync()->sync( $order, 'pay_2' );
+		$this->assertTrue( $order->is_paid() );
+
+		$this->api->now( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'succeeded' ) ) );
+		$this->status_sync()->sync( $order, 'pay_1' );
+
+		$this->assertSame( 'pay_2', $order->get_meta( OrderMeta::PAYMENT_ID ), 'the order stays paid by the new one' );
+		$this->assertStringContainsString( 'Routable payment pay_1 also succeeded, but this order is paid by pay_2.', self::notes( $order ) );
+		$this->assertCount( 0, $this->refunds_sent(), 'no refund' );
+	}
+
+	public function testTheOldMethodFailingLaterChangesNothing(): void {
+		$order = $this->switched();
+		$this->api->now( 'GET /payments/pay_1', self::payment_json( array( 'status' => 'failed' ) ) );
+
+		$this->status_sync()->sync( $order, 'pay_1' );
+
+		$this->assertSame( 'pay_2', $order->get_meta( OrderMeta::PAYMENT_ID ) );
+		$this->assertFalse( $order->has_status( 'failed' ) );
+	}
+
+	/**
+	 * The refunds sent.
+	 *
+	 * @return list<\Routable\Woo\Vendor\Routable\Http\Request>
+	 */
+	private function refunds_sent(): array {
+		return array_values( array_filter( $this->api->requests, static fn ( \Routable\Woo\Vendor\Routable\Http\Request $r ): bool => str_contains( $r->url, '/refunds' ) ) );
+	}
+
+	/**
+	 * Where the last such request is among those sent, -1 for none.
+	 *
+	 * @param string $method The HTTP method.
+	 * @param string $path   Its path, from /v1.
+	 */
+	private function request_index( string $method, string $path ): int {
+		$found = -1;
+		foreach ( $this->api->requests as $i => $r ) {
+			if ( $method === $r->method && str_ends_with( $r->url, $path ) ) {
+				$found = $i;
+			}
+		}
+
+		return $found;
 	}
 
 	public function testChangedDetailsStillGoToTheOpenPaymentsPage(): void {
@@ -658,13 +862,21 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 		$this->assertCount( 1, $this->creates() );
 	}
 
-	public function testCardFieldsNeverPayNextToAMethodLeftOpen(): void {
+	public function testCardFieldsAfterAMethodLeftOnItsPageCancelItAndChargeTheCard(): void {
 		$order = $this->started( 'paypal' );
 		$this->api->now( 'GET /payments/pay_1', self::waiting() );
+		$this->api->json( 'POST /payments/pay_1/cancel', self::payment_json( array( 'status' => 'canceled' ) ), 202 );
+		$this->api->now( 'POST /payments', self::payment_json( self::SECOND_PAID ) );
 
-		$this->assertSame( self::CHECKOUT_URL, $this->processor( $this->inline() )->process( $order, self::TOKEN, 'card' )['redirect'] );
-		$this->assertCount( 1, $this->creates(), 'the card is not charged' );
-		$this->assertSame( 'redirect', $order->get_meta( OrderMeta::INTEGRATION ) );
+		$result = $this->processor( $this->inline() )->process( $order, self::TOKEN, 'card' );
+
+		$this->assertSame( $order->get_checkout_order_received_url(), $result['redirect'] );
+		$this->assertCount( 2, $this->creates() );
+		$this->assertSame( self::TOKEN, $this->last_body()['card_token'] );
+		$this->assertCount( 1, $this->cancels() );
+		$this->assertSame( 'inline', $order->get_meta( OrderMeta::INTEGRATION ) );
+		$this->assertContains( 'pay_1', StatusSync::canceled( $order ) );
+		$this->assertTrue( $order->is_paid() );
 	}
 
 	public function testAMethodThatWasPaidWhileAwayIsNotPaidAgain(): void {
@@ -896,8 +1108,6 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 	public static function next_tries(): iterable {
 		yield 'another card' => array( 'otok_zyxwvutsrqponmlkjihgfedc', 'card' );
 		yield 'another card, no methods shown' => array( 'otok_zyxwvutsrqponmlkjihgfedc', '' );
-		yield 'PayPal' => array( '', 'paypal' );
-		yield 'Klarna' => array( '', 'klarna' );
 	}
 
 	#[DataProvider( 'next_tries' )]
@@ -911,6 +1121,28 @@ final class PaymentProcessorTest extends PaymentsTestCase {
 		foreach ( $order->get_meta_data() as $meta ) {
 			$this->assertStringNotContainsString( 'acs.example', (string) $meta->value, 'the 3-D Secure address is never kept' );
 		}
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function methods_after_the_bank(): iterable {
+		yield 'PayPal' => array( 'paypal' );
+		yield 'Klarna' => array( 'klarna' );
+	}
+
+	#[DataProvider( 'methods_after_the_bank' )]
+	public function testAMethodPickedAfterLeavingTheBankStartsANewPayment( string $method ): void {
+		$order = $this->at_the_bank();
+		$this->api->now( 'GET /payments/pay_1', self::waiting( self::ACS_URL ) );
+		$this->api->json( 'POST /payments/pay_1/cancel', self::payment_json( array( 'status' => 'canceled' ) ), 202 );
+		$this->api->now( 'POST /payments', self::hosted_second(), 201 );
+
+		$this->assertSame( self::SECOND_URL, $this->processor( $this->inline() )->process( $order, '', $method )['redirect'] );
+		$this->assertCount( 2, $this->creates() );
+		$this->assertSame( $method, $this->last_body()['payment_method'] );
+		$this->assertSame( 'redirect', $order->get_meta( OrderMeta::INTEGRATION ) );
+		$this->assertContains( 'pay_1', StatusSync::canceled( $order ) );
 	}
 
 	public function testBackFromTheBankWhileItDecidesIsTheConfirmingPage(): void {

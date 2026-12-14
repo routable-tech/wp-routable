@@ -36,7 +36,10 @@ use Routable\Woo\Support\Logger;
  * From {@see \Routable\Woo\Gateway\Gateway::process_payment()}, under {@see OrderLock}:
  * 1. Refuses when the order is paid or its current payment is approved, refreshed from the API first. One still in
  *    progress ({@see self::IN_PROGRESS}: the customer pressed Back from PayPal, or from their bank) is gone back to, never
- *    paid next to ({@see self::resume()}).
+ *    paid next to ({@see self::resume()}), unless it waits on its customer at a method's or bank's page
+ *    (`requires_action`) and they picked another way to pay: then it's cancelled where the API still lets it, else
+ *    left, listed as earlier either way, and a new payment is made ({@see self::switched()}). If both are paid, the
+ *    second is noted on the order, never refunded ({@see StatusSync}).
  * 2. Redirect: `POST /v1/payments` with amount, currency, `return_url` = {@see ReturnPage::url()}, routing profile
  *    and checkout brand when set, items when on and exact ({@see Items}), description, metadata
  *    (`woo_order_id`, `woo_site`); key {@see Idempotency::redirect_key()}. The same key (a replay, the same checkout
@@ -76,7 +79,10 @@ final class PaymentProcessor {
 	/** What a valid card fields token looks like. */
 	public const TOKEN_PATTERN = '/^otok_[A-Za-z0-9]{24}$/D';
 
-	/** Statuses of a payment that may still be paid: never start another next to it. */
+	/**
+	 * Statuses of a payment that may still be paid: never start another next to it, but for another way to pay picked
+	 * while it waits on its customer ({@see self::switched()}).
+	 */
 	private const IN_PROGRESS = array( 'processing', 'requires_action', 'requires_capture', 'partially_paid' );
 
 	/** API codes that mean the card fields token can't be used again. */
@@ -87,8 +93,8 @@ final class PaymentProcessor {
 
 	/**
 	 * The most API calls one attempt makes under the order lock: the replay of a lost card fields request, the
-	 * refresh of the current payment ({@see self::guard()}), then on redirect a cancel of the open hosted payment
-	 * and five creates: three a customer is refused on ({@see Customers::next()}), one whose key the API says was
+	 * refresh of the current payment ({@see self::guard()}), then on redirect a cancel of the open hosted payment (or,
+	 * instead, of one left for another way to pay: {@see self::switched()}) and five creates: three a customer is refused on ({@see Customers::next()}), one whose key the API says was
 	 * used (it moves to the next attempt once) and the last; inline is one fewer (a cancel and four creates).
 	 */
 	public const MAX_CALLS = 8;
@@ -151,11 +157,11 @@ final class PaymentProcessor {
 					if ( null !== $replayed ) {
 						return $replayed;
 					}
-					$resumed = $this->guard( $order );
+					$client  = $this->client( $order );
+					$resumed = $this->guard( $client, $order, $inline ? CheckoutMethods::CARD : $method );
 					if ( null !== $resumed ) {
 						return $resumed;
 					}
-					$client = $this->client( $order );
 
 					if ( $inline ) {
 						$order->update_meta_data( OrderMeta::METHOD, $method ); // Not a method picked before.
@@ -391,19 +397,27 @@ final class PaymentProcessor {
 	}
 
 	/**
-	 * Refuses an order that's paid, and takes the customer back to a payment still in progress.
+	 * Refuses an order that's paid, and takes the customer back to a payment still in progress, unless they picked
+	 * another way to pay than the one it waits on them for ({@see self::switched()}): that one is let go.
 	 *
-	 * @param \WC_Order $order The order.
+	 * @param RoutableClient $client The client.
+	 * @param \WC_Order      $order  The order.
+	 * @param string         $picked The way to pay picked now: `card` for the card fields, else as {@see self::process()}.
 	 * @return array{result: 'success', redirect: string}|null Where to finish it; null when a payment can be made.
 	 * @throws PaymentException Refused.
 	 */
-	private function guard( \WC_Order $order ): ?array {
+	private function guard( RoutableClient $client, \WC_Order $order, string $picked ): ?array {
 		$failed  = Outcome::Failed === $this->status->saved_outcome( $order ) && $order->has_status( 'failed' );
 		$payment = $failed || StatusSync::is_paid( $order ) ? null : $this->status->refresh_payment( $order );
 		if ( StatusSync::is_paid( $order ) || ( null !== $payment && Outcome::Approved === StatusSync::outcome_on( $order, $payment ) ) ) {
 			throw new PaymentException( __( 'This order is paid already.', 'wp-routable' ) );
 		}
 		if ( ! in_array( (string) $order->get_meta( OrderMeta::PAYMENT_STATUS ), self::IN_PROGRESS, true ) ) {
+			return null;
+		}
+		if ( null !== $payment && self::switched( $order, $payment, $picked ) ) {
+			$this->let_go_for_another( $client, $order, $payment );
+
 			return null;
 		}
 		$url = null === $payment ? '' : $this->resume( $order, $payment );
@@ -416,9 +430,48 @@ final class PaymentProcessor {
 	}
 
 	/**
+	 * Whether the customer picked another way to pay than the one the order's payment waits on them for: a method's or
+	 * bank's page left open (`requires_action`; a Multibanco voucher or crypto address not paid yet too). Money already
+	 * moving (being decided, approved, part paid) is never paid next to, whatever they picked.
+	 *
+	 * @param \WC_Order $order   The order.
+	 * @param Payment   $payment Its payment, refreshed.
+	 * @param string    $picked  The way to pay picked now ({@see self::guard()}).
+	 */
+	private static function switched( \WC_Order $order, Payment $payment, string $picked ): bool {
+		if ( PaymentStatus::RequiresAction !== $payment->status ) {
+			return false;
+		}
+		$made_for = 'inline' === (string) $order->get_meta( OrderMeta::INTEGRATION ) ? CheckoutMethods::CARD : (string) $order->get_meta( OrderMeta::METHOD );
+
+		return $picked !== $made_for;
+	}
+
+	/**
+	 * Lets the order's payment go for another way to pay: cancelled where the API still lets it, else left as it is,
+	 * listed as earlier either way, so whatever it becomes is applied ({@see StatusSync}). The order keeps it as its
+	 * payment until the new one is made, so a new key is used.
+	 *
+	 * @param RoutableClient $client  The client.
+	 * @param \WC_Order      $order   The order.
+	 * @param Payment        $payment Its payment.
+	 */
+	private function let_go_for_another( RoutableClient $client, \WC_Order $order, Payment $payment ): void {
+		$cancelled = $this->cancel( $client, $order, $payment->id );
+		$order->add_order_note(
+			$cancelled
+				/* translators: %s: the payment ID, pay_…. */
+				? sprintf( __( 'The customer chose another way to pay: Routable payment %s was cancelled.', 'wp-routable' ), $payment->id )
+				/* translators: %s: the payment ID, pay_…. */
+				: sprintf( __( 'The customer chose another way to pay: Routable payment %s could not be cancelled. If it is paid too, it will be noted on this order.', 'wp-routable' ), $payment->id )
+		);
+		$this->logger->info( 'Customer chose another way to pay; payment left.', array( 'cancelled' => $cancelled ) + $this->context( $order, $payment ) );
+	}
+
+	/**
 	 * Where the customer goes on with the order's payment still in progress: a hosted one's page, which carries on with
 	 * the method they started or lets them pick another; a card fields one's bank, waiting on 3-D Secure; the confirming
-	 * page for one being decided. Whatever they picked this time, it's the same payment, so nothing is ever paid twice.
+	 * page for one being decided. The same way to pay picked again, or money already moving, it's the same payment.
 	 *
 	 * @param \WC_Order $order   The order.
 	 * @param Payment   $payment Its payment.
@@ -835,10 +888,13 @@ final class PaymentProcessor {
 	 * @param RoutableClient $client     The client.
 	 * @param \WC_Order      $order      The order.
 	 * @param string         $payment_id `pay_…`.
+	 * @return bool Whether the API cancelled it.
 	 */
-	private function cancel( RoutableClient $client, \WC_Order $order, string $payment_id ): void {
+	private function cancel( RoutableClient $client, \WC_Order $order, string $payment_id ): bool {
+		$cancelled = false;
 		try {
 			$client->payments->cancel( $payment_id );
+			$cancelled = true;
 		} catch ( ConflictException | NotFoundException $e ) {
 			$this->logger->info( 'Earlier payment not cancelled.', array( 'code' => (string) $e->errorCode ) + self::ids( $order, $payment_id ) );
 		} catch ( RoutableException $e ) {
@@ -850,6 +906,8 @@ final class PaymentProcessor {
 			$canceled[] = $payment_id;
 			$order->update_meta_data( OrderMeta::CANCELED_PAYMENTS, implode( ',', array_slice( $canceled, -20 ) ) );
 		}
+
+		return $cancelled;
 	}
 
 	/**

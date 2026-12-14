@@ -9,7 +9,7 @@ const DATA = {
 	timeout: 120000,
 	orderUrl: 'https://shop.example/my-account/view-order/12/',
 	i18n: {
-		confirming: 'Confirming your order…',
+		confirming: 'This takes a few seconds. Please keep this page open.',
 		stillConfirming: 'Still confirming your payment. We will email you when it is done.',
 		viewOrder: 'View your order',
 		error: 'Could not check your payment. Trying again…',
@@ -24,8 +24,9 @@ const DATA = {
 function page() {
 	document.body.innerHTML = `
 		<div class="routable-confirm" data-routable-confirm>
+			<h1 class="routable-confirm__heading">Confirming your order</h1>
 			<span class="routable-confirm__spinner" aria-hidden="true"></span>
-			<p class="routable-confirm__message" role="status" aria-live="polite" data-routable-confirm-message>Confirming your order…</p>
+			<p class="routable-confirm__message" role="status" aria-live="polite" data-routable-confirm-message>This takes a few seconds. Please keep this page open.</p>
 			<p class="routable-confirm__link" data-routable-confirm-link hidden><a href="${ DATA.orderUrl }">View your order</a></p>
 		</div>`;
 	return document.querySelector( '[data-routable-confirm]' );

@@ -381,6 +381,92 @@ describe( 'classic checkout', () => {
 		} );
 	} );
 
+	describe( 'while the card is read', () => {
+		/**
+		 * A jQuery that records block(), unblock() and submits in one list, in order.
+		 *
+		 * @param {boolean} blocked Whether WooCommerce blocked the form already.
+		 * @return {Object} The wrapped $ and its log.
+		 */
+		const recording = ( blocked = false ) => {
+			const real = fakeJQuery();
+			const log = [];
+			let isBlocked = blocked;
+			const wrapped = ( target ) =>
+				Object.assign( real( target ), {
+					block: ( options ) => {
+						isBlocked = true;
+						log.push( [ 'block', options ] );
+					},
+					unblock: () => {
+						isBlocked = false;
+						log.push( [ 'unblock' ] );
+					},
+					removeClass: () => {},
+					data: ( key ) => ( key === 'blockUI.isBlocked' && isBlocked ? 1 : undefined ),
+					trigger: ( event ) => {
+						log.push( [ event ] );
+						return real( target ).trigger( event );
+					},
+				} );
+			wrapped.submits = real.submits;
+			return { $: wrapped, log };
+		};
+
+		it( 'shows WooCommerce’s busy overlay on the checkout until the token comes', async () => {
+			let answer;
+			fakeElements( { createToken: () => new Promise( ( resolve ) => ( answer = resolve ) ) } );
+			const form = checkoutPage();
+			const { $: wrapped, log } = recording();
+			init( wrapped, DATA );
+
+			wrapped( form ).triggerHandler( 'checkout_place_order_routable' );
+			await flush();
+
+			expect( log ).toEqual( [
+				[ 'block', { message: null, overlayCSS: { background: '#fff', opacity: 0.6 } } ],
+			] );
+
+			answer( { token: TOKEN } );
+			await flush();
+
+			expect( log.slice( 1 ) ).toEqual( [ [ 'unblock' ], [ 'submit' ] ] );
+		} );
+
+		it.each( [
+			[ 'invalid fields', { invalid: true } ],
+			[ 'an error', { error: 'Nope.' } ],
+		] )( 'lifts the overlay after %s', async ( _name, made ) => {
+			fakeElements( { createToken: () => Promise.resolve( made ) } );
+			const form = checkoutPage();
+			const { $: wrapped, log } = recording();
+			init( wrapped, DATA );
+
+			wrapped( form ).triggerHandler( 'checkout_place_order_routable' );
+			await flush();
+
+			expect( log.map( ( [ name ] ) => name ) ).toEqual( [ 'block', 'unblock' ] );
+		} );
+
+		it( 'keeps the overlay WooCommerce put on the order-pay form', async () => {
+			let answer;
+			fakeElements( { createToken: () => new Promise( ( resolve ) => ( answer = resolve ) ) } );
+			const form = payPage();
+			const { $: wrapped, log } = recording( true );
+			init( wrapped, DATA );
+
+			wrapped( form ).triggerHandler( 'submit' );
+			await flush();
+
+			expect( log ).toEqual( [] );
+
+			answer( { token: TOKEN } );
+			await flush();
+
+			expect( log ).toEqual( [ [ 'unblock' ], [ 'submit' ] ] );
+		} );
+	} );
+
 	it( 'the shortcode checkout ignores other gateways’ place order', () => {
 		const elements = fakeElements();
 		const form = checkoutPage();

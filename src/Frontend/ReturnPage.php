@@ -145,7 +145,7 @@ final class ReturnPage implements Registrable {
 			'timeout'   => self::TIMEOUT * 1000,
 			'orderUrl'  => self::order_url( $order ),
 			'i18n'      => array(
-				'confirming'      => __( 'Confirming your order…', 'wp-routable' ),
+				'confirming'      => __( 'This takes a few seconds. Please keep this page open.', 'wp-routable' ),
 				'stillConfirming' => __( 'Still confirming your payment. We will email you when it is done.', 'wp-routable' ),
 				'viewOrder'       => __( 'View your order', 'wp-routable' ),
 				'error'           => __( 'Could not check your payment. Trying again…', 'wp-routable' ),

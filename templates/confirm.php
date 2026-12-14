@@ -13,9 +13,10 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="routable-confirm" data-routable-confirm>
+	<h1 class="routable-confirm__heading"><?php esc_html_e( 'Confirming your order', 'wp-routable' ); ?></h1>
 	<span class="routable-confirm__spinner" aria-hidden="true"></span>
 	<p class="routable-confirm__message" role="status" aria-live="polite" data-routable-confirm-message>
-		<?php esc_html_e( 'Confirming your order…', 'wp-routable' ); ?>
+		<?php esc_html_e( 'This takes a few seconds. Please keep this page open.', 'wp-routable' ); ?>
 	</p>
 	<p class="routable-confirm__link" data-routable-confirm-link hidden>
 		<a href="<?php echo esc_url( $order_url ); ?>"><?php esc_html_e( 'View your order', 'wp-routable' ); ?></a>

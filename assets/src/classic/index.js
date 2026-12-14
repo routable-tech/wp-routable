@@ -5,8 +5,8 @@
  * when card is picked among its methods, on updated_checkout and on payment_method_selected, which WooCommerce triggers on both pages). When updated_checkout
  * replaced the payment section, the mounted fields are put back in place of the new empty container, as the Checkout
  * block keeps its own. Place order (checkout_place_order_routable,
- * or the order-pay form's submit) stops the submit, calls createToken(), fills [data-routable-card-token] and submits
- * again. Invalid fields stop it (the fields show why); an error shows a checkout notice. A token works once, so a
+ * or the order-pay form's submit) stops the submit, shows WooCommerce's busy overlay, calls createToken(), fills
+ * [data-routable-card-token] and submits again. Invalid fields stop it (the fields show why); an error shows a checkout notice. A token works once, so a
  * checkout error clears it.
  */
 import { isCardToken, mountCardFields } from '../shared/card-fields';
@@ -64,6 +64,24 @@ function showNotice( form, message ) {
 	if ( typeof group.scrollIntoView === 'function' ) {
 		group.scrollIntoView( { behavior: 'smooth', block: 'center' } );
 	}
+}
+
+/**
+ * Shows WooCommerce's own busy overlay on a form while the card is read (WooCommerce only blocks the checkout once
+ * place order goes on, and the order-pay form on submit), unless it's blocked already.
+ *
+ * @param {( target: unknown ) => Object} $    jQuery.
+ * @param {HTMLElement}                   form The form.
+ */
+function block( $, form ) {
+	const $form = $( form );
+	if ( typeof $form.block !== 'function' ) {
+		return;
+	}
+	if ( typeof $form.data === 'function' && $form.data( 'blockUI.isBlocked' ) === 1 ) {
+		return;
+	}
+	$form.block( { message: null, overlayCSS: { background: '#fff', opacity: 0.6 } } );
 }
 
 /**
@@ -139,6 +157,7 @@ export function init( $, data ) {
 
 	const tokenize = async ( form ) => {
 		busy = true;
+		block( $, form );
 		clearNotice( form );
 		const current = mount();
 		const made = current ? await current.createToken() : { error: i18n.unavailable || '' };
@@ -147,6 +166,8 @@ export function init( $, data ) {
 		const input = tokenInput();
 		if ( made.token && input ) {
 			input.value = made.token;
+			// WooCommerce's checkout takes no submit while it's blocked: its own submit blocks it again at once.
+			unblock( $, form );
 			$( form ).trigger( 'submit' );
 			return;
 		}

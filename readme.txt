@@ -3,7 +3,7 @@ Tags: woocommerce, payments, credit card, checkout, payment gateway
 Requires at least: 6.5
 Tested up to: 6.8
 Requires PHP: 8.2
-Stable tag: 0.1.7
+Stable tag: 0.1.8
 WC requires at least: 8.5
 WC tested up to: 10.3
 License: GPLv2 or later
@@ -108,6 +108,12 @@ This plugin connects to Routable to take payments. Nothing is sent until you ent
 * **Webhooks**: Routable sends payment and refund updates to `/wp-json/routable/v1/webhook` on your store. Each update is signed and checked.
 
 == Changelog ==
+
+= 0.1.8 =
+* A customer who left PayPal, Klarna, their bank's check or another method's page, came back to the shop and picked a different way to pay now gets a new payment for it. Before, they were sent back to the first one. The first payment is cancelled where it still can be, and a note on the order says which. If the customer still pays both, the order stays paid by one and a note names the other for you to refund in your Routable dashboard: nothing is refunded by itself.
+* Picking the same way to pay again still goes back to the open payment. A payment already being decided, approved or part paid in crypto is still never paid next to.
+* The "Confirming your order" page has a heading, and asks the customer to keep the page open while it checks.
+* While the card is checked on the checkout and the order's pay page, the form shows WooCommerce's own loading overlay, so Place order can't be pressed twice.
 
 = 0.1.7 =
 * Hebrew is a checkout language: the payment page and card fields, right to left.

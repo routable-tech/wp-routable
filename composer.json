@@ -2,7 +2,6 @@
     "name": "routable/wp-routable",
     "description": "Routable payments for WooCommerce. Composer installs the PHP SDK, and Strauss copies it into vendor-prefixed/ under the Routable\\Woo\\Vendor\\ namespace, which is the only copy the plugin ships and loads.",
     "type": "wordpress-plugin",
-    "homepage": "https://docs.routable.tech",
     "license": "GPL-2.0-or-later",
     "require": {
         "php": ">=8.2",
